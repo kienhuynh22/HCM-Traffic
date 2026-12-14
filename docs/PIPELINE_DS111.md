@@ -9,7 +9,17 @@
 | Thu và ETL | Worker kiểm tra run, Actions thu TomTom và Open-Meteo, khớp OpenLR với OSM, kiểm tra độ phủ | Artifact ngày, inventory, CSV, checkpoint lưu riêng |
 | Phase 1 | Xác minh digest ZIP, thành phần, checkpoint, integrity_check trên bản sao SQLite, kiểm lịch và khóa, đối chiếu 15 trường chung và số đếm log | Snapshot bất biến 20261213_v1 chỉ để tái lập |
 | Phase 1B | Chọn cụm bằng hình học, lọc bảng full theo mã hướng và bảng gọn theo observation_id, giữ nguyên giá trị, chia theo ngày kế thừa | 20261213_main12_v1, registry dẫn xuất, manifest, lịch và gói train theo vai trò |
-| Dự kiến sau Phase 1B | Kiên xử lý và phân tích, Hiển thiết kế và đánh giá ML, Lộc tích hợp dashboard và báo cáo | Mã từng phần có dependency riêng, dữ liệu trao đổi ngoài Git |
+| Phase 2A đã duyệt | Kiên kiểm định train, chuẩn hóa kiểu, chẩn đoán thiếu và IQR theo hướng | analytical.csv, từ điển, schema, báo cáo, hai gói train riêng |
+| Phase 2B tiếp theo | EDA trên train, xem xét missing và ứng viên IQR | Chưa mở validation hoặc test |
+
+## Sử dụng dữ liệu sau Phase 2A
+
+Đầu vào chung là `data/processed/20261213_main12_v1_phase2a/train/analytical.csv`.
+Giữ 6.216 khóa, 83 cột nguồn và bảy cờ mới. Chọn cờ theo câu hỏi, ghi mẫu số, giữ ứng viên IQR và ô trống.
+Không dùng dropna hoặc model_ready chung, không điền thiếu mặc định. Ngưỡng IQR toàn train chỉ dùng chẩn đoán.
+Kiên thực hiện tiền xử lý chung. Hiển thiết kế phần chuyên biệt trong modeling/ và fit trên phần huấn luyện từng fold ngày.
+Lộc dùng train để phát triển dashboard, chỉ cập nhật toàn kỳ sau đánh giá test và khi được mở dữ liệu.
+Hai gói Phase 2A thay cho gói phát triển trước, trao đổi riêng theo vai trò. Xem [lệnh và kiểm thử](../analysis/phase2a/README.md).
 
 Một quan sát có khóa tự nhiên local_date × time_slot × segment_direction_id. Giữ nguyên observation_id để truy xuất qua hai bảng. Lịch kỳ vọng độc lập với phép đo. Trạng thái collector13_raw_* mô tả lần thu gốc. Mỗi phép đo có thể bị chặn ở bước chất lượng. Không tự gán trạng thái raw mới cho 12 hướng. Dùng train khi phát triển, mở validation theo giao thức đã thống nhất và khóa phương án trước khi mở test. Các báo cáo QC toàn kỳ chỉ dùng nội bộ.
 

@@ -12,7 +12,7 @@
 
 Modeling và dashboard sẽ được thêm khi có sản phẩm đầu tiên. Không di chuyển collector. Worker và Actions → thu thập và ETL → snapshot nguồn Phase 1 → chọn 12 hướng ở Phase 1B → train riêng cho phân tích, ML và dashboard → khóa phương pháp → đánh giá cuối, tổng hợp báo cáo và trình bày. Không nhập phụ thuộc phân tích vào collector. Workflow thu chỉ nhận lịch hoặc dispatch. Không thêm trigger push/PR cho live capture, không gọi dispatch hay deploy từ mã downstream.
 
-Nhánh tích hợp hiện tại là `feat/phase1b-study-scope`. Quy ước tiếp theo gồm `feat/data-analysis-pipeline` (Kiên), `feat/ml-experiments` (Hiển) và `feat/dashboard-report` (Lộc). Mọi PR phải chọn **kienhuynh22/HCM-Traffic → master** làm base, ghi phạm vi, phiên bản và cách kiểm thử. Kiên phát hành dữ liệu riêng theo phiên bản, Lộc và Hiển xác minh checksum trước khi tích hợp. Thống nhất thay đổi split với Kiên trước thực nghiệm.
+Phase 1B đã merge vào master. Các nhánh phát triển gồm `feat/data-analysis-pipeline` (Kiên), `feat/ml-experiments` (Hiển) và `feat/dashboard-report` (Lộc). Mọi PR phải chọn **kienhuynh22/HCM-Traffic → master** làm base, ghi phạm vi, phiên bản và cách kiểm thử. Kiên phát hành dữ liệu riêng theo phiên bản, Lộc và Hiển xác minh checksum trước khi tích hợp. Thống nhất thay đổi split với Kiên trước thực nghiệm.
 
 ## Phase 1B · Phạm vi chính thức từ 14/12/2026
 
@@ -20,7 +20,7 @@ Nhánh tích hợp hiện tại là `feat/phase1b-study-scope`. Quy ước tiế
 
 - Kiên quản lý pipeline, EDA, thống kê và kiểm soát leakage. A phụ trách dashboard, báo cáo và slide. B chọn câu hỏi, nhãn, đặc trưng chuyên biệt và đánh giá ML trên phạm vi đã khóa. Chưa ấn định target hay forecast origin.
 - Hai ZIP train được bàn giao riêng theo [phân công và lịch DS111](docs/PHAN_CONG_CONG_VIEC_DS111.md). Train 19/11–03/12. Giữ riêng validation 04–09/12 và restricted/test 10–13/12. Không random split, không dùng thống kê holdout để chọn phương pháp. Thư mục restricted là cách ly logic.
-- [Kiến trúc và phương pháp chọn tuyến](docs/PIPELINE_DS111.md) ghi nhận quyết định hậu nghiệm, rủi ro selection bias và giới hạn suy rộng. Đã dừng sau Phase 1B để review. Chưa triển khai Phase 2A.
+- [Kiến trúc và phương pháp chọn tuyến](docs/PIPELINE_DS111.md) ghi nhận quyết định hậu nghiệm, rủi ro selection bias và giới hạn suy rộng. Đã hoàn thành [Phase 2A](analysis/phase2a/README.md). Đầu vào chung cho Phase 2B là `data/processed/20261213_main12_v1_phase2a/train/analytical.csv`. Hai ZIP Phase 2A giao riêng theo vai trò, chỉ dùng train.
 
 ### Tái lập trên Windows với Python 3.11
 
