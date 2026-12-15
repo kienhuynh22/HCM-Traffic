@@ -21,6 +21,7 @@ Phase 1B đã merge vào master. Các nhánh phát triển gồm `feat/data-anal
 - Kiên quản lý pipeline, EDA, thống kê và kiểm soát leakage. A phụ trách dashboard, báo cáo và slide. B chọn câu hỏi, nhãn, đặc trưng chuyên biệt và đánh giá ML trên phạm vi đã khóa. Chưa ấn định target hay forecast origin.
 - Hai ZIP train được bàn giao riêng theo [phân công và lịch DS111](docs/PHAN_CONG_CONG_VIEC_DS111.md). Train 19/11–03/12. Giữ riêng validation 04–09/12 và restricted/test 10–13/12. Không random split, không dùng thống kê holdout để chọn phương pháp. Thư mục restricted là cách ly logic.
 - [Kiến trúc và phương pháp chọn tuyến](docs/PIPELINE_DS111.md) ghi nhận quyết định hậu nghiệm, rủi ro selection bias và giới hạn suy rộng. Đã hoàn thành [Phase 2A](analysis/phase2a/README.md). Đầu vào chung cho Phase 2B là `data/processed/20261213_main12_v1_phase2a/train/analytical.csv`. Hai ZIP Phase 2A giao riêng theo vai trò, chỉ dùng train.
+- Kiên đã hoàn thành và rà soát [EDA Phase 2B trên train](analysis/phase2b/README.md). Hai gói bổ sung chỉ lưu local, chưa xác nhận cộng sự đã nhận hoặc nghiệm thu. Validation và test vẫn được bảo vệ. Phân tích mô tả toàn kỳ dành cho Phase 5 sau khi khóa kết quả đánh giá.
 
 ### Tái lập trên Windows với Python 3.11
 
