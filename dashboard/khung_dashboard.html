@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard ùn tắc giờ cao điểm chiều TP.HCM · train 14 ngày</title>
+<style>
+.viz-root {
+  color-scheme: light;
+  --surface-0: #f6f6f4;
+  --surface-1: #ffffff;
+  --border: #dedede;
+  --grid: #ececec;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --missing: #d9d9d9;
+  --warn-bg: #fff6e0;
+  --warn-border: #f2a600;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.45 "Segoe UI", Arial, sans-serif; }
+.viz-root { background: var(--surface-0); color: var(--text-primary); min-height: 100vh; }
+header { background: var(--surface-1); border-bottom: 1px solid var(--border); padding: 14px 24px; }
+h1 { font-size: 19px; margin: 0 0 6px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: var(--text-secondary); font-size: 13px; }
+.badge { border: 1.5px solid var(--text-primary); border-radius: 4px; padding: 1px 8px; font-weight: 700; color: var(--text-primary); }
+.filters { position: sticky; top: 0; z-index: 5; background: var(--surface-1); border-bottom: 1px solid var(--border);
+  padding: 10px 24px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; }
+.f { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--text-secondary); }
+.f select, .f summary, .f button, .seg button { font: inherit; font-size: 13px; color: var(--text-primary); background: var(--surface-1);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 9px; min-height: 32px; cursor: pointer; }
+.seg { display: flex; } .seg button { border-radius: 0; } .seg button:first-child { border-radius: 6px 0 0 6px; }
+.seg button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.seg button[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: var(--text-primary); }
+details.multi { position: relative; } details.multi summary { list-style: none; min-width: 150px; }
+details.multi summary::after { content: " ▾"; color: var(--text-secondary); }
+details.multi .pop { position: absolute; top: 100%; left: 0; margin-top: 4px; background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: 8px; padding: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); max-height: 360px; overflow: auto; min-width: 260px; }
+.pop label { display: flex; gap: 6px; padding: 3px 2px; color: var(--text-primary); font-size: 13px; cursor: pointer; }
+.pop .acts { display: flex; gap: 6px; margin-bottom: 6px; } .pop .acts button { font-size: 12px; min-height: 26px; padding: 2px 8px; }
+main { padding: 16px 24px 40px; max-width: 1400px; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.kpi .lbl { color: var(--text-secondary); font-size: 12.5px; }
+.kpi .val { font-size: 26px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.kpi .sub { color: var(--text-secondary); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+.tabs button { font: inherit; background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px; cursor: pointer; color: var(--text-secondary); }
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 600; }
+.panel { display: none; } .panel.on { display: block; }
+.card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
+.card h2 { font-size: 15px; margin: 0 0 2px; } .card .desc { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 6px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(520px, 1fr)); gap: 14px; }
+.chart { width: 100%; height: 360px; } .chart.tall { height: 440px; }
+.note { background: var(--warn-bg); border-left: 3px solid var(--warn-border); padding: 8px 12px; border-radius: 4px; font-size: 13px; margin-bottom: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+th, td { border-bottom: 1px solid var(--grid); padding: 5px 8px; text-align: left; vertical-align: top; }
+th { color: var(--text-secondary); font-weight: 600; }
+td.num, th.num { text-align: right; }
+details.tbl summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; margin-top: 4px; }
+.empty { color: var(--text-secondary); padding: 24px; text-align: center; }
+footer { color: var(--text-secondary); font-size: 12px; padding: 0 24px 24px; max-width: 1400px; }
+.pass { color: #008a17; font-weight: 600; } .fail { color: #c0392b; font-weight: 600; }
+.scope { display: inline-block; border: 1px solid var(--text-secondary); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--text-secondary); margin-left: 6px; }
+code.raw { font-size: 12px; }
+.eda img { max-width: 100%; border: 1px solid var(--grid); border-radius: 6px; }
+</style>
+</head>
+<body class="viz-root">
+<header>
+  <h1>Ùn tắc giao thông giờ cao điểm chiều tại TP. Hồ Chí Minh</h1>
+  <div class="badges">
+    <span class="badge">TRAIN · 14 NGÀY</span>
+    <span>19/11–03/12/2026 (thiếu 23/11) · 12 hướng tuyến thuộc 8 đường · 37 mốc 16:00–19:00 · bản <span id="ver"></span></span>
+  </div>
+</header>
+
+<div class="filters" role="group" aria-label="Bộ lọc">
+  <div class="f">Chỉ tiêu
+    <div class="seg" id="f-metric">
+      <button data-v="ci" aria-pressed="true">Chỉ số ùn tắc (CI)</button>
+      <button data-v="speed" aria-pressed="false">Tốc độ (km/h)</button>
+    </div>
+  </div>
+  <div class="f">Hướng tuyến <details class="multi" id="f-routes"><summary></summary><div class="pop"></div></details></div>
+  <div class="f">Loại đường <details class="multi" id="f-rtypes"><summary></summary><div class="pop"></div></details></div>
+  <div class="f">Ngày <details class="multi" id="f-dates"><summary></summary><div class="pop"></div></details></div>
+  <div class="f">Loại ngày
+    <select id="f-daytype"><option value="all">Tất cả</option><option value="wd">Ngày thường (T2–T6)</option><option value="we">Cuối tuần (T7–CN)</option></select>
+  </div>
+  <div class="f">Từ mốc <select id="f-from"></select></div>
+  <div class="f">Đến mốc <select id="f-to"></select></div>
+  <div class="f">Mưa
+    <select id="f-rain"><option value="all">Tất cả</option><option value="dry">Không mưa (0 mm)</option><option value="wet">Có mưa (&gt; 0 mm)</option></select>
+  </div>
+  <div class="f">&nbsp;<button id="f-reset">Đặt lại</button></div>
+</div>
+
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="note" id="rain-note" hidden>Bộ lọc mưa chỉ giữ các khóa có valid_weather = true; <b id="rain-drop"></b> khóa thiếu thời tiết bị loại khỏi khung đang xem.</div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" data-t="time" aria-selected="true">Diễn biến theo thời gian</button>
+    <button role="tab" data-t="route">Theo hướng tuyến</button>
+    <button role="tab" data-t="weather">Thời tiết</button>
+    <button role="tab" data-t="quality">Chất lượng dữ liệu</button>
+    <button role="tab" data-t="kiem">Đối chiếu KPI</button>
+    <button role="tab" data-t="eda">Phát hiện EDA</button>
+    <button role="tab" data-t="ml">Kết quả mô hình</button>
+    <button role="tab" data-t="list">Danh mục tuyến</button>
+  </div>
+
+  <section class="panel on" id="p-time">
+    <div class="card">
+      <h2 id="t-series"></h2>
+      <p class="desc">Trung bình các hướng đang chọn tại từng mốc, chỉ tính khóa có cờ hợp lệ. Mỗi buổi chiều là một đoạn riêng; vùng xám là ngày 23/11 không có phiên; ký hiệu dưới trục đánh dấu mốc lỡ (×) và mốc thu thiếu một phần (△), các khóa này vẫn nằm trong mẫu số.</p>
+      <div class="chart" id="c-series"></div>
+    </div>
+    <div class="card">
+      <h2 id="t-profile"></h2>
+      <p class="desc">Mỗi mốc: lấy trung bình các khóa hợp lệ của từng ngày × mốc trên các hướng đang chọn, rồi lấy trung bình đều các ngày có phép đo theo loại ngày. Di chuột để xem số ngày đóng góp và n hợp lệ/N khóa.</p>
+      <p class="desc" id="profile-sum"></p>
+      <div class="chart" id="c-profile"></div>
+      <details class="tbl"><summary>Xem bảng số liệu</summary><div id="tb-profile"></div></details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-route">
+    <div class="grid2">
+      <div class="card">
+        <h2 id="t-rank"></h2>
+        <p class="desc">Trung bình trên các khóa có cờ hợp lệ của từng hướng, kèm số khóa hợp lệ (n).</p>
+        <div class="chart tall" id="c-rank"></div>
+        <details class="tbl"><summary>Xem bảng số liệu</summary><div id="tb-rank"></div></details>
+      </div>
+      <div class="card">
+        <h2 id="t-heat"></h2>
+        <p class="desc">Hàng là hướng tuyến, cột là mốc giờ. Ô trống là không có giá trị hợp lệ.</p>
+        <div class="chart tall" id="c-heat"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-weather">
+    <div class="note">Thời tiết là quan sát hiện tại của Open-Meteo; các mốc liền nhau có thể dùng chung một cửa sổ đo mưa nên <b>không cộng dồn lượng mưa</b> theo mốc hay theo tuyến. Khác biệt giữa nhóm có mưa và không mưa là quan hệ quan sát được, <b>không phải quan hệ nhân quả</b>.</div>
+    <div class="grid2">
+      <div class="card">
+        <h2 id="t-box"></h2>
+        <p class="desc">Phân bố trên các khóa có cờ hợp lệ của chỉ tiêu và valid_weather = true. Hộp: tứ phân vị; vạch đứt: trung bình.</p>
+        <div class="chart" id="c-box"></div>
+      </div>
+      <div class="card">
+        <h2>Số khóa theo trạng thái thời tiết (mã WMO)</h2>
+        <p class="desc">Đếm số khóa quan sát, không phải số giờ mưa và không cộng lượng mưa.</p>
+        <div class="chart" id="c-wcode"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Hiệu mưa trừ khô <span class="scope">Toàn train · không đổi theo bộ lọc</span></h2>
+      <p class="desc">Từ tables/rain.csv và tables/weather_contrasts.csv của gói 2B. <b>Thô (A)</b>: mọi khóa hợp lệ, mỗi dòng một trọng số. <b>Chuẩn hóa theo hướng × mốc (C)</b>: tính hiệu mưa − khô trong từng ô hướng × mốc có cả hai trạng thái, rồi cho mỗi ô một trọng số bằng nhau. Hai cách cho dấu ngược nhau, nên chưa thể tách ảnh hưởng riêng của mưa. Số cửa sổ 15 phút không phải số trận mưa độc lập.</p>
+      <p class="desc"><b>Nhóm mưa và khô</b> · mẫu số là khóa có thời tiết hợp lệ trong nhóm.</p>
+      <div id="tb-rain-grp"></div>
+      <p class="desc" style="margin-top:12px"><b>Hiệu mưa − khô</b> · thô (A) và chuẩn hóa theo hướng × mốc (C).</p>
+      <div id="tb-rain"></div>
+      <details class="tbl"><summary>Xem đủ bốn cách A–D và ngưỡng tối thiểu 2 ngày mỗi trạng thái</summary><div id="tb-rain-all"></div></details>
+    </div>
+  </section>
+
+  <section class="panel" id="p-quality">
+    <div class="card">
+      <h2 id="t-miss"></h2>
+      <p class="desc">Tỷ lệ = (số khóa − số khóa có cờ hợp lệ) / số khóa, theo hướng và ngày trong khung đang lọc. Cột 23/11 trống vì không có phiên.</p>
+      <div class="chart tall" id="c-miss"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>Lý do thiếu hoặc không hợp lệ theo phép đo</h2><p class="desc">Toàn bộ 6.216 khóa train (tables/missing_counts.csv).</p><div id="tb-codes"></div></div>
+      <div class="card"><h2>Ngoại lệ của phiên thu gốc (13 hướng)</h2><p class="desc">Trạng thái raw mô tả collector gốc; số khóa không hợp lệ tính trên 12 hướng (tables/exceptions.csv).</p><div id="tb-exc"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-kiem">
+    <div class="card">
+      <h2>Đối chiếu KPI với dashboard.csv của gói 2B</h2>
+      <p class="desc">Mỗi dòng đặt lại bộ lọc theo cột "Bộ lọc" rồi tính bằng đúng hàm lọc và hàm KPI của các biểu đồ. Đếm khóa trước khi xét cờ; n là số khóa có cờ hợp lệ riêng của chỉ tiêu. Trung bình so ở độ chính xác đầy đủ, đạt khi |chênh| &lt; 1e-9. Bảng này không phụ thuộc bộ lọc đang chọn.</p>
+      <p id="kiem-sum"></p>
+      <div id="tb-kiem"></div>
+      <pre id="kiem-json" hidden></pre>
+    </div>
+  </section>
+  <section class="panel" id="p-eda"><div id="eda"></div></section>
+  <section class="panel" id="p-ml"><div id="ml"></div></section>
+  <section class="panel" id="p-list"><div class="card"><h2>Danh mục 12 hướng tuyến</h2>
+    <p class="desc">Nối dữ liệu theo cặp tên đường và tọa độ hướng (direction_label), không theo tên đường. Hướng đi suy ra từ điểm đầu → điểm cuối.</p>
+    <div id="tb-routes"></div></div></section>
+</main>
+<footer>Nguồn: TomTom Orbis, Open-Meteo, © OpenStreetMap contributors · Train · 14 ngày, chưa kết luận cho toàn kỳ hay toàn TP.HCM · Chỉ dùng nội bộ nhóm.</footer>
+
+<script>/*__PLOTLY__*/</script>
+<script>
+const D = /*__DATA__*/null;
+const css = n => getComputedStyle(document.body).getPropertyValue(n).trim();
+const C = { s1: css('--series-1'), s2: css('--series-2'), text: css('--text-primary'), text2: css('--text-secondary'),
+            grid: css('--grid'), miss: css('--missing'), surf: css('--surface-1') };
+const SEQ = [[0, '#eaf3fe'], [0.25, '#9dc8f7'], [0.5, '#519ced'], [0.75, '#2370cd'], [1, '#0e3d7e']];
+const M = { ci: { col: 4, ten: 'Chỉ số ùn tắc (CI)', ngan: 'CI', fmt: v => v.toLocaleString('vi-VN', {minimumFractionDigits: 4, maximumFractionDigits: 4}) },
+            speed: { col: 3, ten: 'Tốc độ (km/h)', ngan: 'tốc độ', fmt: v => v.toLocaleString('vi-VN', {minimumFractionDigits: 2, maximumFractionDigits: 2}) } };
+const pct = (a, b) => b ? (100 * a / b).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + '%' : 'không có dữ liệu';
+const nf = v => v.toLocaleString('vi-VN');
+const capIdx = D.cal.map((c, i) => c.trang_thai === 'captured' ? i : -1).filter(i => i >= 0);
+const RTYPES = [...new Set(D.routes.map(r => r.loai))].sort();
+const rLabel = i => `${D.routes[i].ten} · ${D.routes[i].ma}`;
+const dLabel = (i, br) => { const c = D.cal[i]; const [y, m, d] = c.ngay.split('-'); return `${c.thu}${br ? '<br>' : ' '}${d}/${m}`; };
+const S0 = () => ({ metric: 'ci', routes: new Set(D.routes.map((_, i) => i)), rtypes: new Set(RTYPES), dates: new Set(capIdx),
+                    daytype: 'all', from: 0, to: 36, rain: 'all' });
+let S = S0();
+const BASE = { font: { family: 'Segoe UI, Arial, sans-serif', size: 12, color: C.text }, paper_bgcolor: C.surf, plot_bgcolor: C.surf,
+               separators: ',.', margin: { l: 56, r: 16, t: 10, b: 44 }, hoverlabel: { bgcolor: C.surf, bordercolor: '#bbb', font: { color: C.text } },
+               xaxis: { gridcolor: C.grid, linecolor: '#bbb', zeroline: false }, yaxis: { gridcolor: C.grid, linecolor: '#bbb', zeroline: false } };
+const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['select2d', 'lasso2d', 'autoScale2d'] };
+const lay = o => { const l = structuredClone(BASE); for (const k in o) l[k] = (typeof o[k] === 'object' && !Array.isArray(o[k]) && l[k]) ? { ...l[k], ...o[k] } : o[k]; return l; };
+const draw = (id, tr, l) => Plotly.react(id, tr, lay(l), CFG);
+const table = (el, head, rows, numCols = []) => {
+  document.getElementById(el).innerHTML = '<table><thead><tr>' + head.map((h, i) => `<th class="${numCols.includes(i) ? 'num' : ''}">${h}</th>`).join('') +
+    '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map((v, i) => `<td class="${numCols.includes(i) ? 'num' : ''}">${v ?? ''}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+};
+
+// ---------- bộ lọc ----------
+function multi(id, items, set, label) {
+  const el = document.getElementById(id), pop = el.querySelector('.pop');
+  pop.innerHTML = '<div class="acts"><button data-a="all">Chọn tất cả</button><button data-a="none">Bỏ chọn</button></div>' +
+    items.map(([v, t]) => `<label><input type="checkbox" value="${v}">${t}</label>`).join('');
+  const sync = () => { pop.querySelectorAll('input').forEach(b => b.checked = S[set].has(conv(b.value)));
+    el.querySelector('summary').textContent = `${label} (${S[set].size}/${items.length})`; };
+  const conv = v => typeof items[0][0] === 'number' ? +v : v;
+  pop.addEventListener('change', e => { const v = conv(e.target.value); e.target.checked ? S[set].add(v) : S[set].delete(v); sync(); update(); });
+  pop.querySelectorAll('.acts button').forEach(b => b.onclick = () => { S[set] = new Set(b.dataset.a === 'all' ? items.map(x => x[0]) : []); sync(); update(); });
+  return sync;
+}
+const syncs = [multi('f-routes', D.routes.map((_, i) => [i, rLabel(i)]), 'routes', 'Đã chọn'),
+               multi('f-rtypes', RTYPES.map(t => [t, t]), 'rtypes', 'Đã chọn'),
+               multi('f-dates', capIdx.map(i => [i, dLabel(i)]), 'dates', 'Đã chọn')];
+document.addEventListener('click', e => document.querySelectorAll('details.multi[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+for (const id of ['f-from', 'f-to']) document.getElementById(id).innerHTML = D.slots.map((s, i) => `<option value="${i}">${s}</option>`).join('');
+const sel = (id, k, num) => document.getElementById(id).onchange = e => { S[k] = num ? +e.target.value : e.target.value; update(); };
+sel('f-daytype', 'daytype'); sel('f-rain', 'rain'); sel('f-from', 'from', 1); sel('f-to', 'to', 1);
+document.querySelectorAll('#f-metric button').forEach(b => b.onclick = () => { S.metric = b.dataset.v; update(); });
+const resetFilters = () => { S = S0(); };
+document.getElementById('f-reset').onclick = () => { resetFilters(); update(); };
+function syncControls() {
+  syncs.forEach(f => f());
+  document.getElementById('f-daytype').value = S.daytype; document.getElementById('f-rain').value = S.rain;
+  document.getElementById('f-from').value = S.from; document.getElementById('f-to').value = S.to;
+  document.querySelectorAll('#f-metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === S.metric));
+}
+// rows: [route, calIdx, slot, speed|null (valid_speed), ci|null (valid_ci), precip|null, wcode|null (valid_weather), 0 thường / 1 mốc lỡ / 2 thu thiếu]
+function base(noRain, st = S) {
+  const lo = Math.min(st.from, st.to), hi = Math.max(st.from, st.to);
+  return D.rows.filter(r => st.routes.has(r[0]) && st.rtypes.has(D.routes[r[0]].loai) && st.dates.has(r[1]) && r[2] >= lo && r[2] <= hi &&
+    (st.daytype === 'all' || (st.daytype === 'we') === D.cal[r[1]].cuoi_tuan) &&
+    (noRain || st.rain === 'all' || (st.rain === 'dry' ? r[5] === 0 : r[5] > 0)));
+}
+// Trung bình đều theo ngày: trung bình các khóa hợp lệ trong từng ngày, rồi trung bình đều các ngày có phép đo.
+function dayEq(rows, col) {
+  const g = agg(rows, r => r[1], col), ms = [...g.values()].filter(a => a.n).map(a => a.m);
+  let n = 0; for (const a of g.values()) n += a.n;
+  return { m: ms.length ? ms.reduce((s, v) => s + v, 0) / ms.length : null, days: ms.length, n, N: rows.length };
+}
+// KPI theo khóa sau bộ lọc: N đếm khóa trước khi xét cờ, n đếm cờ hợp lệ riêng từng chỉ tiêu.
+function kpiCalc(rows) {
+  const N = rows.length, k = { N, nS: 0, nC: 0, nW: 0, nAll: 0, sS: 0, sC: 0, wet: 0 };
+  for (const r of rows) {
+    if (r[3] !== null) { k.nS++; k.sS += r[3]; }
+    if (r[4] !== null) { k.nC++; k.sC += r[4]; }
+    if (r[5] !== null && r[6] !== null) { k.nW++; if (r[5] > 0) k.wet++; }
+    if (r[3] !== null && r[4] !== null && r[5] !== null && r[6] !== null) k.nAll++;
+  }
+  k.mS = k.nS ? k.sS / k.nS : null; k.mC = k.nC ? k.sC / k.nC : null;
+  return k;
+}
+function agg(rows, key, col) {
+  const g = new Map();
+  for (const r of rows) { const k = key(r); let a = g.get(k); if (!a) g.set(k, a = { s: 0, n: 0, N: 0 }); a.N++; if (r[col] !== null) { a.s += r[col]; a.n++; } }
+  for (const a of g.values()) a.m = a.n ? a.s / a.n : null;
+  return g;
+}
+
+// ---------- KPI ----------
+function kpis(rows) {
+  const k = kpiCalc(rows), N = k.N;
+  const days = new Set(rows.map(r => r[1])).size, rts = new Set(rows.map(r => r[0])).size;
+  const tile = (lbl, val, sub, raw) => `<div class="kpi"${raw == null ? '' : ` title="Giá trị chưa làm tròn: ${raw}"`}><div class="lbl">${lbl}</div><div class="val">${val}</div><div class="sub">${sub}</div></div>`;
+  const KD = 'Không có dữ liệu', missed = rows.filter(r => r[7] === 1).length, part = rows.filter(r => r[7] === 2).length;
+  document.getElementById('kpis').innerHTML = N === 0 ? tile('Khóa trong bộ lọc (N)', '0', KD) + tile('CI · tốc độ · thời tiết', KD, 'n hợp lệ = 0/0') :
+    tile('Khóa trong bộ lọc (N)', nf(N), `${days} ngày · ${rts} hướng · ${missed} mốc lỡ · ${part} thu thiếu`) +
+    tile('Chỉ số ùn tắc (CI) trung bình', k.mC === null ? KD : M.ci.fmt(k.mC), `hợp lệ ${nf(k.nC)}/${nf(N)} · thiếu ${pct(N - k.nC, N)}`, k.mC) +
+    tile('Tốc độ trung bình', k.mS === null ? KD : M.speed.fmt(k.mS) + ' km/h', `hợp lệ ${nf(k.nS)}/${nf(N)} · thiếu ${pct(N - k.nS, N)}`, k.mS) +
+    tile('Thời tiết hợp lệ', nf(k.nW) + '/' + nf(N), `thiếu ${pct(N - k.nW, N)} · ${nf(k.wet)} khóa có mưa > 0 mm`) +
+    tile('Đủ cả ba chỉ tiêu', nf(k.nAll) + '/' + nf(N), `CI, tốc độ và thời tiết cùng hợp lệ · ${pct(k.nAll, N)}`);
+}
+
+// ---------- biểu đồ ----------
+function series(rows, m) {
+  const g = agg(rows, r => r[1] * 40 + r[2], m.col), keys = [...g.keys()].sort((a, b) => a - b);
+  const x = [], y = [], cd = [];
+  let prevDay = null;
+  for (const k of keys) {
+    const day = Math.floor(k / 40);
+    if (prevDay !== null && day !== prevDay) { x.push(k - 1); y.push(null); cd.push(null); }
+    prevDay = day; const a = g.get(k);
+    x.push(k); y.push(a.m); cd.push([dLabel(day), D.slots[k % 40], a.n, a.N]);
+  }
+  const miss = D.cal.map((c, i) => c.trang_thai !== 'captured' ? i : -1).filter(i => i >= 0);
+  const mark = (code, name, symbol) => { const ks = [...new Set(rows.filter(r => r[7] === code).map(r => r[1] * 40 + r[2]))];
+    return { x: ks, y: ks.map(() => 0), type: 'scatter', mode: 'markers', name, cliponaxis: false,
+      marker: { symbol, size: 9, color: C.text2, line: { width: 1.5, color: C.text2 } },
+      customdata: ks.map(k => [dLabel(Math.floor(k / 40)), D.slots[k % 40]]),
+      hovertemplate: `${name}: %{customdata[0]} %{customdata[1]}<extra></extra>` }; };
+  draw('c-series', [{ x, y, customdata: cd, type: 'scatter', mode: 'lines', connectgaps: false, line: { color: C.s1, width: 2 }, name: m.ten,
+    hovertemplate: `%{customdata[0]} %{customdata[1]}<br>${m.ten}: %{y:.3f}<br>hợp lệ %{customdata[2]}/%{customdata[3]} khóa<extra></extra>` },
+    mark(1, 'Mốc lỡ (giữ khóa)', 'x-thin-open'), mark(2, 'Thu thiếu một phần', 'triangle-up-open')],
+    { xaxis: { tickvals: D.cal.map((_, i) => i * 40 + 18), ticktext: D.cal.map((_, i) => dLabel(i, true)), range: [-2, D.cal.length * 40 - 2], showgrid: false },
+      yaxis: { title: { text: m.ten }, rangemode: 'tozero' }, hovermode: 'closest', legend: { orientation: 'h', y: 1.12, x: 0 },
+      shapes: miss.map(i => ({ type: 'rect', xref: 'x', yref: 'paper', x0: i * 40 - 1, x1: i * 40 + 37, y0: 0, y1: 1, fillcolor: C.miss, opacity: .45, line: { width: 0 } })),
+      annotations: miss.map(i => ({ x: i * 40 + 18, y: 1, yref: 'paper', text: 'không thu', showarrow: false, font: { size: 11, color: C.text2 }, yanchor: 'top' })) });
+}
+function profile(rows, m) {
+  const tr = [], ann = [], tb = [], sum = [];
+  const groups = [['Ngày thường', false, C.s1], ['Cuối tuần', true, C.s2]].filter(([, we]) => S.daytype === 'all' || (S.daytype === 'we') === we);
+  for (const [name, we, color] of groups) {
+    const sub = rows.filter(r => D.cal[r[1]].cuoi_tuan === we);
+    if (!sub.length) continue;
+    const bySlot = new Map();
+    for (const r of sub) { let a = bySlot.get(r[2]); if (!a) bySlot.set(r[2], a = []); a.push(r); }
+    const xs = [...bySlot.keys()].sort((a, b) => a - b), e = new Map(xs.map(i => [i, dayEq(bySlot.get(i), m.col)]));
+    const tot = dayEq(sub, m.col), nDays = new Set(sub.map(r => r[1])).size;
+    const label = `${name} (${nDays} ngày)`;
+    tr.push({ x: xs.map(i => D.slots[i]), y: xs.map(i => e.get(i).m), customdata: xs.map(i => [e.get(i).days, e.get(i).n, e.get(i).N]), name: label, type: 'scatter', mode: 'lines+markers',
+      line: { color, width: 2 }, marker: { size: 5, color }, connectgaps: false,
+      hovertemplate: `${name}: %{y:.4f} · %{customdata[0]} ngày · n=%{customdata[1]}/%{customdata[2]}<extra></extra>` });
+    const last = xs.filter(i => e.get(i).m !== null).pop();
+    if (last !== undefined) ann.push({ x: D.slots[last], y: e.get(last).m, text: name, xanchor: 'left', xshift: 8, showarrow: false, font: { color: C.text } });
+    xs.forEach(i => { const t = (tb[i] ||= [D.slots[i], '–', '', '–', '']); t[we ? 3 : 1] = e.get(i).m === null ? 'không có dữ liệu' : m.fmt(e.get(i).m);
+      t[we ? 4 : 2] = `${e.get(i).days} ngày · ${e.get(i).n}/${e.get(i).N}`; });
+    sum.push([name, tot]);
+  }
+  draw('c-profile', tr, { xaxis: { type: 'category', tickangle: 0, nticks: 13 }, yaxis: { title: { text: m.ten } }, hovermode: 'x unified',
+    legend: { orientation: 'h', y: 1.1, x: 0 }, annotations: ann, margin: { r: 90 } });
+  table('tb-profile', ['Mốc', `Ngày thường (${m.ngan})`, 'Ngày · n/N', `Cuối tuần (${m.ngan})`, 'Ngày · n/N'], tb.filter(Boolean), [1, 2, 3, 4]);
+  const txt = sum.map(([n, t]) => `${n}: ${t.m === null ? 'không có dữ liệu' : m.fmt(t.m)} (${t.days} ngày, n=${nf(t.n)}/${nf(t.N)})`);
+  const d = sum.length === 2 && sum[0][1].m !== null && sum[1][1].m !== null ? ` · Cuối tuần − ngày thường: ${(sum[1][1].m - sum[0][1].m).toLocaleString('vi-VN', { maximumFractionDigits: 4, signDisplay: 'always' })}` : '';
+  document.getElementById('profile-sum').textContent = sum.length ? `Trung bình đều theo ngày trên khung lọc — ${txt.join(' · ')}${d}` : '';
+}
+function routes(rows, m) {
+  const g = agg(rows, r => r[0], m.col);
+  const ids = [...g.keys()].filter(i => g.get(i).m !== null).sort((a, b) => m.col === 4 ? g.get(a).m - g.get(b).m : g.get(b).m - g.get(a).m);
+  draw('c-rank', [{ type: 'bar', orientation: 'h', y: ids.map(rLabel), x: ids.map(i => g.get(i).m), marker: { color: C.s1 },
+    text: ids.map(i => `${m.fmt(g.get(i).m)} · n=${g.get(i).n}`), textposition: 'outside', cliponaxis: false, textfont: { color: C.text },
+    customdata: ids.map(i => [g.get(i).n, g.get(i).N, pct(g.get(i).N - g.get(i).n, g.get(i).N)]),
+    hovertemplate: `%{y}<br>${m.ten}: %{x:.3f}<br>hợp lệ %{customdata[0]}/%{customdata[1]} · thiếu %{customdata[2]}<extra></extra>` }],
+    { barcornerradius: 4, bargap: 0.25, margin: { l: 200, r: 110 }, xaxis: { title: { text: m.ten }, rangemode: 'tozero' }, yaxis: { automargin: true } });
+  table('tb-rank', ['Hướng tuyến', m.ten, 'Hợp lệ', 'Số khóa', 'Thiếu'], [...ids].reverse().map(i => [rLabel(i), m.fmt(g.get(i).m), g.get(i).n, g.get(i).N, pct(g.get(i).N - g.get(i).n, g.get(i).N)]), [1, 2, 3, 4]);
+  const h = agg(rows, r => r[0] * 100 + r[2], m.col), rs = [...S.routes].sort((a, b) => b - a), ss = D.slots.map((_, i) => i).filter(i => i >= Math.min(S.from, S.to) && i <= Math.max(S.from, S.to));
+  draw('c-heat', [{ type: 'heatmap', x: ss.map(i => D.slots[i]), y: rs.map(rLabel), colorscale: SEQ, xgap: 1, ygap: 1, hoverongaps: false,
+    z: rs.map(r => ss.map(s => h.get(r * 100 + s)?.m ?? null)), customdata: rs.map(r => ss.map(s => h.get(r * 100 + s)?.n ?? 0)),
+    colorbar: { title: { text: m.ngan, side: 'right' }, thickness: 12 }, hovertemplate: `%{y} · %{x}<br>${m.ten}: %{z:.3f} (n=%{customdata})<extra></extra>` }],
+    { margin: { l: 200, b: 50 }, xaxis: { type: 'category', nticks: 13, showgrid: false }, yaxis: { showgrid: false, automargin: true } });
+}
+function weather(rows, m) {
+  const grp = [['Không mưa (0 mm)', r => r[5] === 0], ['Có mưa (> 0 mm)', r => r[5] > 0]];
+  draw('c-box', grp.map(([name, f]) => { const v = rows.filter(r => f(r) && r[m.col] !== null).map(r => r[m.col]);
+    return { type: 'box', y: v, name: `${name}<br>n=${nf(v.length)}`, boxmean: true, boxpoints: false, marker: { color: C.s1 }, line: { width: 1.5 }, fillcolor: 'rgba(37,125,224,.18)' }; }),
+    { showlegend: false, yaxis: { title: { text: m.ten }, rangemode: 'tozero' } });
+  const WMO = [['0<br>trời quang', c => c === 0], ['1–3<br>có mây', c => c >= 1 && c <= 3], ['51–55<br>mưa phùn', c => c >= 51 && c <= 55],
+               ['80–82<br>mưa rào', c => c >= 80 && c <= 82], ['95<br>dông', c => c === 95], ['Thiếu<br>dữ liệu', c => c === null]];
+  const cnt = WMO.map(([, f]) => rows.filter(r => f(r[6])).length);
+  draw('c-wcode', [{ type: 'bar', x: WMO.map(w => w[0]), y: cnt, marker: { color: WMO.map(w => w[0].startsWith('Thiếu') ? C.miss : C.s1) },
+    text: cnt.map(nf), textposition: 'outside', cliponaxis: false, textfont: { color: C.text }, hovertemplate: '%{x}: %{y} khóa<extra></extra>' }],
+    { barcornerradius: 4, yaxis: { title: { text: 'Số khóa' } }, xaxis: { type: 'category' } });
+}
+function quality(rows, m) {
+  const g = agg(rows, r => r[0] * 100 + r[1], m.col), rs = [...S.routes].sort((a, b) => b - a);
+  draw('c-miss', [{ type: 'heatmap', x: D.cal.map((_, i) => dLabel(i)), y: rs.map(rLabel), colorscale: SEQ, zmin: 0, xgap: 1, ygap: 1, hoverongaps: false,
+    z: rs.map(r => D.cal.map((_, d) => { const a = g.get(r * 100 + d); return a ? (a.N - a.n) / a.N : null; })),
+    customdata: rs.map(r => D.cal.map((_, d) => { const a = g.get(r * 100 + d); return a ? `${a.N - a.n}/${a.N}` : ''; })),
+    colorbar: { title: { text: 'tỷ lệ thiếu', side: 'right' }, tickformat: '.0%', thickness: 12 },
+    hovertemplate: `%{y} · %{x}<br>thiếu ${m.ngan}: %{z:.1%} (%{customdata} khóa)<extra></extra>` }],
+    { margin: { l: 200, b: 50 }, xaxis: { type: 'category', showgrid: false }, yaxis: { showgrid: false, automargin: true } });
+}
+function staticTables() {
+  document.getElementById('ver').textContent = D.phien_ban;
+  const MET = { speed: 'Tốc độ', ci: 'CI', weather: 'Thời tiết' }, LD = { valid: 'hợp lệ', qc_block: 'bị chặn ở cổng kiểm định',
+    raw_withheld: 'có CI thô nhưng không công bố', resource_or_input_missing: 'thiếu đầu vào khả dụng', missed: 'mốc lỡ' };
+  table('tb-codes', ['Phép đo', 'Lý do', 'Số khóa', 'Tỷ lệ'], D.ly_do_thieu.map(([mt, ld, n]) => [MET[mt] ?? mt, LD[ld] ?? ld, nf(n), pct(n, D.rows.length)]), [2, 3]);
+  table('tb-exc', ['Ngày', 'Mốc', 'Raw', 'N', 'Thiếu tốc độ', 'Thiếu CI', 'Thiếu thời tiết'], D.ngoai_le_thu, [3, 4, 5, 6]);
+  table('tb-routes', ['Mã ngắn', 'Đường', 'Hướng đi', 'segment_direction_id', 'Loại', 'Dài (m)', 'Làn TB', 'Nút giao', 'Đèn', 'Điểm đầu → cuối (kinh, vĩ độ)'],
+    D.routes.map(r => [r.ma, r.ten, r.huong, `<code>${r.id}</code>`, r.loai, nf(r.dai), r.lan.toLocaleString('vi-VN'), r.nut, r.den, r.toa_do]), [5, 6, 7, 8]);
+  document.getElementById('eda').innerHTML = D.eda.length ? D.eda.map(e => `<div class="card eda"><h2>${e.ten}</h2><img src="${e.src}" alt="${e.ten}"></div>`).join('')
+    : '<div class="card empty">Chưa có hình EDA. Đặt file PNG/JPG vào <code>dashboard/dau_vao/eda/</code> (tên file là chú thích) rồi chạy lại <code>tao_dashboard.py</code>.</div>';
+}
+function rainTables() {
+  const MT = { ci: 'CI', speed: 'Tốc độ (km/h)' }, f = (mt, v) => M[mt].fmt(v), sg = (mt, v) => (v > 0 ? '+' : '') + f(mt, v);
+  const CACH = { A: 'A · thô, mọi khóa hợp lệ', B: 'B · chỉ ô có đủ hai trạng thái, gộp theo dòng', C: 'C · chuẩn hóa: mỗi ô hướng × mốc một trọng số', D: 'D · trọng số ô theo tổng khóa hợp lệ' };
+  table('tb-rain-grp', ['Chỉ tiêu', 'Nhóm', 'n hợp lệ/N khóa', 'Số ngày', 'Cửa sổ 15 phút', 'Trung bình'],
+    D.mua.nhom.map(x => [MT[x.metric], x.mua === 'wet' ? 'Mưa > 0 mm' : 'Khô = 0 mm', `${nf(x.n)}/${nf(x.N)}`, x.ngay, x.cua_so, f(x.metric, x.mean)]), [2, 3, 4, 5]);
+  const row = x => [MT[x.metric], CACH[x.cach], x.min_ngay, x.o, nf(x.n_mua), nf(x.n_kho), f(x.metric, x.tb_mua), f(x.metric, x.tb_kho), `<b>${sg(x.metric, x.hieu)}</b>`];
+  const head = ['Chỉ tiêu', 'Cách tính', 'Ngày tối thiểu mỗi trạng thái', 'Ô', 'n mưa', 'n khô', 'TB mưa', 'TB khô', 'Mưa − khô'];
+  table('tb-rain', head, D.mua.cach.filter(x => (x.cach === 'A') || (x.cach === 'C' && x.min_ngay === 1)).map(row), [2, 3, 4, 5, 6, 7, 8]);
+  table('tb-rain-all', head, D.mua.cach.map(row), [2, 3, 4, 5, 6, 7, 8]);
+}
+
+// ---------- đối chiếu KPI với dashboard.csv ----------
+function kiem() {
+  const rid = id => D.routes.findIndex(r => r.id === id), cid = d => D.cal.findIndex(c => c.ngay === d), sid = t => D.slots.indexOf(t);
+  const st = o => Object.assign(S0(), o), out = [];
+  const ok = (a, b) => (a === null && b === null) || (a !== null && b !== null && Math.abs(a - b) < 1e-9);
+  const raw = v => v === null ? 'không có dữ liệu' : String(v);
+  const push = (cap, loc, chi, kyN, kyn, kym, k, extra = '') => {
+    const pass = kyN === k.N && kyn === k.n && ok(kym, k.m);
+    out.push({ cap, loc, chi, kyN, kyn, kym, N: k.N, n: k.n, m: k.m, d: k.m !== null && kym !== null ? k.m - kym : null, pass, extra });
+  };
+  const LV = { overall: 'Toàn train', route: 'Một hướng', daily: 'Một ngày', slot: 'Một mốc', example: 'Ngày × hướng' };
+  for (const x of D.ky_vong) {
+    const o = {};
+    if (x.id) o.routes = new Set([rid(x.id)]);
+    if (x.ngay) o.dates = new Set([cid(x.ngay)]);
+    if (x.moc) o.from = o.to = sid(x.moc);
+    const rows = base(false, st(o)), k = kpiCalc(rows), col = x.metric === 'ci' ? 4 : 3;
+    const loc = [x.id ? rLabel(rid(x.id)) : '', x.ngay ? dLabel(cid(x.ngay)) : '', x.moc ? 'mốc ' + x.moc : ''].filter(Boolean).join(' · ') || 'Bỏ lọc';
+    push(LV[x.level] ?? x.level, loc, M[x.metric].ngan + ' · TB theo dòng', x.N, x.n, x.mean, { N: k.N, n: x.metric === 'ci' ? k.nC : k.nS, m: x.metric === 'ci' ? k.mC : k.mS });
+    if (x.level === 'slot' || x.level === 'overall') {
+      const e = dayEq(rows, col);
+      push(LV[x.level], loc, M[x.metric].ngan + ' · TB đều theo ngày', x.N, x.n, x.day_eq, e, `${e.days}/${x.ngay_dong_gop} ngày`);
+      if (e.days !== x.ngay_dong_gop) out[out.length - 1].pass = false;
+    }
+  }
+  for (const x of D.loai_ngay) {
+    const rows = base(false, st({ daytype: x.loai === 'weekend' ? 'we' : 'wd' })), e = dayEq(rows, x.metric === 'ci' ? 4 : 3);
+    push('Loại ngày', x.loai === 'weekend' ? 'Cuối tuần' : 'Ngày thường', M[x.metric].ngan + ' · TB đều theo ngày', x.N, x.n, x.day_eq, e, `${e.days}/${x.ngay} ngày`);
+    if (e.days !== x.ngay) out[out.length - 1].pass = false;
+  }
+  // Rỗng: bỏ chọn mọi hướng -> N = 0, trung bình để trống
+  const ke = kpiCalc(base(false, st({ routes: new Set() })));
+  for (const [chi, n, m] of [['CI', ke.nC, ke.mC], ['tốc độ', ke.nS, ke.mS]]) push('Rỗng', 'Bỏ chọn mọi hướng', chi, 0, 0, null, { N: ke.N, n, m });
+  // Đặt lại: lọc thử nhiều chiều rồi gọi đúng hàm của nút Đặt lại
+  const saved = S;
+  S = st({ routes: new Set([0, 1]), dates: new Set(capIdx.slice(0, 5)), daytype: 'wd', from: 5, to: 20, rain: 'dry', metric: 'speed' });
+  const before = base().length; resetFilters();
+  const kr = kpiCalc(base());
+  const reset = [['Khóa N', kr.N, 6216], ['CI hợp lệ', kr.nC, 5948], ['Tốc độ hợp lệ', kr.nS, 5840], ['Thời tiết hợp lệ', kr.nW, 6164], ['Đủ cả ba', kr.nAll, 5791]];
+  for (const [chi, v, e] of reset) out.push({ cap: 'Đặt lại', loc: `Lọc thử (${before} khóa) → Đặt lại`, chi, kyN: e, kyn: null, kym: null, N: v, n: null, m: null, d: null, pass: v === e, extra: '' });
+  S = saved;
+  const nPass = out.filter(o => o.pass).length;
+  document.getElementById('kiem-sum').innerHTML = `<b class="${nPass === out.length ? 'pass' : 'fail'}">${nPass}/${out.length} phép đối chiếu đạt</b> · nguồn kỳ vọng: dashboard.csv, tables/by_type.csv (gói phase2b_A).`;
+  table('tb-kiem', ['#', 'Cấp', 'Bộ lọc', 'Chỉ tiêu', 'Kỳ vọng N', 'Thực tế N', 'Kỳ vọng n', 'Thực tế n', 'Kỳ vọng TB', 'Thực tế TB', 'Chênh', 'Ghi chú', 'Kết quả'],
+    out.map((o, i) => [i + 1, o.cap, o.loc, o.chi, o.kyN, o.N, o.kyn ?? '', o.n ?? '', o.cap === 'Đặt lại' ? '' : `<code class="raw">${raw(o.kym)}</code>`,
+      o.cap === 'Đặt lại' ? '' : `<code class="raw">${raw(o.m)}</code>`, o.d === null ? '' : o.d.toExponential(1), o.extra, `<span class="${o.pass ? 'pass' : 'fail'}">${o.pass ? 'Đạt' : 'Chưa đạt'}</span>`]),
+    [0, 4, 5, 6, 7, 10]);
+  document.getElementById('kiem-json').textContent = JSON.stringify(out);
+}
+
+function ml() {
+  const el = document.getElementById('ml'), X = D.ml;
+  if (!X.co) { el.innerHTML = `<div class="card empty">Chưa có kết quả mô hình đã duyệt. Khi nhóm khóa phương án, đặt <code>chi_so.csv</code> và <code>du_doan.csv</code> vào <code>dashboard/dau_vao/ml/</code> rồi chạy lại <code>tao_dashboard.py</code>.${X.bo_test ? `<br>Đã ẩn ${X.bo_test} dòng của tập test (chưa được phép mở).` : ''}</div>`; return; }
+  el.innerHTML = '<div class="card"><h2>Chỉ số đánh giá</h2><div id="tb-ml"></div></div>' +
+    '<div class="grid2"><div class="card"><h2>Sai số tuyệt đối trung bình (MAE) theo mốc giờ</h2><div class="chart" id="c-mlslot"></div></div>' +
+    '<div class="card"><h2>MAE theo hướng tuyến</h2><div class="chart tall" id="c-mlroute"></div></div></div>' +
+    (X.bo_test ? `<p class="desc">Đã ẩn ${X.bo_test} dòng của tập test (chưa được phép mở).</p>` : '');
+  table('tb-ml', ['Mô hình', 'Tập', 'Chỉ số', 'Giá trị'], X.chi_so.map(r => [r.mo_hinh, r.tap, r.chi_so, (+r.gia_tri).toLocaleString('vi-VN', { maximumFractionDigits: 4 })]), [3]);
+  const PAL = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
+  const names = Object.keys(X.sai_so).slice(0, 8);
+  if (!names.length) { document.querySelectorAll('#c-mlslot,#c-mlroute').forEach(e => e.innerHTML = '<p class="empty">Chưa có du_doan.csv</p>'); return; }
+  draw('c-mlslot', names.map((n, k) => ({ x: D.slots, y: X.sai_so[n].moc.map(v => v[0]), name: n, type: 'scatter', mode: 'lines', line: { color: PAL[k], width: 2 } })),
+    { hovermode: 'x unified', xaxis: { type: 'category', nticks: 13 }, yaxis: { title: { text: 'MAE' }, rangemode: 'tozero' }, legend: { orientation: 'h', y: 1.12 } });
+  const rs = D.routes.map((_, i) => i).reverse();
+  draw('c-mlroute', names.map((n, k) => ({ type: 'bar', orientation: 'h', y: rs.map(rLabel), x: rs.map(i => X.sai_so[n].tuyen[i]?.[0] ?? null), name: n, marker: { color: PAL[k] } })),
+    { barmode: 'group', barcornerradius: 4, margin: { l: 200 }, xaxis: { title: { text: 'MAE' } }, yaxis: { automargin: true }, legend: { orientation: 'h', y: 1.08 } });
+}
+
+// ---------- tab & cập nhật ----------
+let tab = 'time';
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  tab = b.dataset.t;
+  document.querySelectorAll('#tabs button').forEach(x => x.setAttribute('aria-selected', x === b));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === 'p-' + tab));
+  update();
+});
+function update() {
+  syncControls();
+  const m = M[S.metric], rows = base(), all = base(true);
+  const drop = S.rain === 'all' ? 0 : all.filter(r => r[5] === null).length;
+  document.getElementById('rain-note').hidden = !drop; document.getElementById('rain-drop').textContent = nf(drop);
+  kpis(rows);
+  for (const [id, t] of [['t-series', `${m.ten} theo từng buổi chiều`], ['t-profile', `${m.ten} theo mốc giờ`], ['t-rank', `Xếp hạng hướng tuyến theo ${m.ngan}`],
+    ['t-heat', `${m.ten}: hướng tuyến × mốc giờ`], ['t-box', `${m.ten} khi có mưa và không mưa`], ['t-miss', `Tỷ lệ thiếu ${m.ngan} theo hướng và ngày`]])
+    document.getElementById(id).textContent = t;
+  if (tab === 'ml') ml();
+  if (tab === 'kiem') { kiem(); return; }
+  const EMPTY = ['c-series', 'c-profile', 'c-rank', 'c-heat', 'c-box', 'c-wcode', 'c-miss'];
+  if (!rows.length) { EMPTY.forEach(id => { Plotly.purge(id); document.getElementById(id).innerHTML = '<p class="empty">Không có dữ liệu với bộ lọc hiện tại.</p>'; });
+    document.getElementById('profile-sum').textContent = '';
+    ['tb-profile', 'tb-rank'].forEach(id => document.getElementById(id).innerHTML = '<p class="empty">Không có dữ liệu với bộ lọc hiện tại.</p>');
+    return; }
+  EMPTY.forEach(id => { const e = document.getElementById(id); if (e.querySelector('p.empty')) e.innerHTML = ''; });
+  if (tab === 'time') { series(rows, m); profile(rows, m); }
+  if (tab === 'route') routes(rows, m);
+  if (tab === 'weather') weather(rows, m);
+  if (tab === 'quality') quality(rows, m);
+}
+staticTables(); rainTables();
+const start = document.querySelector(`#tabs button[data-t="${location.hash.slice(1)}"]`);
+start ? start.click() : update();
+</script>
+</body>
+</html>
