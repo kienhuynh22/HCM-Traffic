@@ -6,7 +6,7 @@ from validation_prep.core import digest, require
 ROOT = Path(__file__).resolve().parents[2]
 QA = ROOT / ".local/qa"
 OUT = QA / "phase3b1_validation_runner_synthetic"
-COMMIT = "b75ae9f6d9cd52830b6edbecca5df89147c956a9"
+COMMIT = "88231b19c39300c3450854a1ed3be99dd7e1e11e"
 CODE = ROOT / ".local/synthetic_ml" / COMMIT
 ORDER = ("B3_hybrid", "Ridge_selected", "RF_selected", "HGB_selected")
 REF = ("B1_raw", "B1_fallback", "B2_hist_mean", "Ridge_ref")
@@ -52,11 +52,11 @@ def fixture() -> dict:
             "data": "cb9c63fa95dc455e49f0ea29def955fa4a6877b9b9078809927b90a33d3d0e0e",
             "features": "de166b31218d99ab110518d949780422e7e8f41ce01ae8676b1d3a1d103337fd",
             "models": "17e669fb21c74f8b073e94d14f0f9fc67a81d794268a372b7869d9c165347328",
-            "phase3b1": "c62af8067d02fecb0149f4584ff11588c1f6443b53eab887ddcd8b1e96083483"},
+            "phase3b1": "ef4d09e0e6fb5348c4026e1d3e960fd84d271fc72987564ab0635fbaea776a82"},
         fingerprint=PIN)
 
 
-PIN = "a190409ca8149546119987783d2f1ddd3e3f21355cdf3abf683786c6e70591b4"
+PIN = "991e3699eeda1625f639eb9070f9dd60b0c419506fc2b8d39bb606f4e9b4197f"
 
 
 def verify(doc: dict) -> None:
@@ -72,10 +72,34 @@ class Authority(Protocol):
     def access_receipt(self, fingerprint: str, split: str, run_id: str) -> bool: ...
 
 
-def real_request(doc: dict, authority: Authority, split: str, run_id: str, loader) -> None:
-    """No production trust root or reader is installed. Never consult loader."""
-    verify(doc)
-    raise PermissionError("draft, unresolved evidence, no accepted source or real authority")
+# No trust root is provisioned in this release.
+TRUSTED_RELEASE = None
+TRUSTED_AUTHORITY = None
+
+
+def real_request(doc: dict, authority: Authority, split: str, run_id: str, loader):
+    if doc.get("scope") == "SYNTHETIC_ONLY":
+        verify(doc)
+        raise PermissionError("synthetic credentials")
+    fp = fingerprint(doc)
+    config = fixture()
+    verify(config)
+    target = doc.get("target_implementation", {})
+    require(fp == doc.get("fingerprint") and doc.get("status") == "APPROVED"
+            and doc.get("approval") is True and split == "validation" and bool(run_id)
+            and target.get("accepted_commit") == COMMIT and doc.get("seed") == 42
+            and doc.get("features") == config["features"]
+            and set(doc.get("eligible", {})) == set(ORDER)
+            and set(doc.get("reference_only", {})) == set(REF)
+            and doc.get("cross_family_tie_order") == list(ORDER)
+            and all(doc["eligible"][m] == config["eligible"][m] for m in ORDER[1:])
+            and all(target.get("source_sha256", {}).get("src/"+n+".py") == h
+                    for n, h in config["hashes"].items()), "release contract")
+    if not (fp == TRUSTED_RELEASE and authority is not None and authority is TRUSTED_AUTHORITY
+            and authority.freeze_receipt(fp) and authority.access_receipt(fp, split, run_id)):
+        raise PermissionError("no independent receipts")
+    from .cli import authorized_run
+    return authorized_run(doc, run_id, loader)
 
 
 def rehearsal(doc: dict, scope: str) -> str:

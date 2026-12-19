@@ -7,7 +7,8 @@ if __name__ == "__main__":
     from validation_runner.cli import OUT, FLAGS, save, uuid4, configure, safe
     configure()
     safe(OUT, OUT).mkdir(parents=True, exist_ok=True)
-    modules = ["validation_runner.test_runner", "validation_runner.test_review"]
+    modules = ["validation_runner.test_runner", "validation_runner.test_review",
+               "validation_runner.test_analytical"]
     if sys.argv[1:] == []:
         modules.extend(["validation_runner.test_integration", "validation_runner.test_replay"])
     elif sys.argv[1:] != ["--unit"]:

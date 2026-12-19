@@ -1,6 +1,6 @@
 # DS111 · Validation runner 3B.1
 
-**SYNTHETIC_ONLY**. Chỉ diễn tập bằng fixture năm 2031. Không có reader dữ liệu thật, không có winner thật. Các kết quả nằm trong .local/qa/phase3b1_validation_runner_synthetic/. CLI không nhận tham số dữ liệu hoặc cờ mở khóa.
+**SYNTHETIC_ONLY**. CLI dùng fixture năm 2031. Test hợp đồng tạo CSV giả trong bộ nhớ theo lịch mục tiêu. Không có reader dữ liệu thật, không có winner thật. Các kết quả nằm trong .local/qa/phase3b1_validation_runner_synthetic/. CLI không nhận tham số dữ liệu hoặc cờ mở khóa.
 
 ## A. Sau clone, chỉ cần Python 3.11 và thư viện chuẩn
 
@@ -11,7 +11,7 @@ py -3.11 -I -S -B analysis/validation_runner/run_tests.py --unit
 py -3.11 -I -S -B analysis/validation_prep/run_tests.py
 ```
 
-Bộ unit độc lập chạy test_runner và test_review. Không cần hồ sơ riêng. Kiểm tra exit code 0 sau từng lệnh. Nếu đổi working directory hãy dùng đường dẫn tuyệt đối tới script.
+Bộ unit độc lập chạy test_runner, test_review và test_analytical. Không cần hồ sơ riêng. Kiểm tra exit code 0 sau từng lệnh. Nếu đổi working directory hãy dùng đường dẫn tuyệt đối tới script.
 
 ## B. Tích hợp synthetic với modeling đã ghim
 
@@ -22,7 +22,7 @@ py -3.13 -m venv .local/runner-env
 $ml = '.\.local\runner-env\Scripts\python.exe'
 & $ml -V
 & $ml -m pip install numpy==2.1.3 pandas==2.2.3 scikit-learn==1.6.1 scipy==1.18.1 joblib==1.6.0 threadpoolctl==3.8.0
-$sha = 'b75ae9f6d9cd52830b6edbecca5df89147c956a9'
+$sha = '88231b19c39300c3450854a1ed3be99dd7e1e11e'
 git cat-file -e "$sha^{commit}"
 if ($LASTEXITCODE -ne 0) {
     git fetch --no-tags https://github.com/HienGuit/HCM-Traffic.git $sha
@@ -70,4 +70,8 @@ Fixture cấu hình công khai có pin riêng bao gồm phiên bản, source, se
 
 run_tests gọi đúng ba module. test_replay chạy hai tiến trình CLI và một biến thể mask, so nội dung và SHA không gồm timestamp/ID. Hook thử nghiệm chặn mở CSV, parquet hoặc thư mục data qua Python. Đây là kiểm soát ứng dụng, không phải sandbox. Không chống người dùng có quyền xóa DB hay sửa mã. Fitted là dataclass bất biến nông, không bảo vệ trước sửa object nội bộ tùy ý.
 
-Trước 3B.2 cần nghiệm thu Hiển sau sửa cờ, giải quyết chứng cứ lưới, xác minh release, quyền freeze và quyền validation riêng. Cần adapter dữ liệu thật kiểm kiểu/mask, phiên bản, provenance, khóa, quyền trước metadata và cô lập nhãn. Dùng registry bền vững chung, khóa theo nghiên cứu và split trước tiếp xúc dữ liệu, không phụ thuộc thư mục hoặc thay đổi digest. Kiểm lỗi giữa chừng và quyền khôi phục riêng. Không gỡ guard của validation_prep. Không dùng CLI này để chạy dữ liệu thật.
+## Đường tích hợp 3B.2 đang khóa
+
+analytical.decode chỉ nhận byte CSV 90 cột đã có 7 mask, từ điển analysis/phase1/dictionary.tsv và manifest độc lập (version, sha256 theo split, registry_version, routes với loại đường, làn, nút, đèn, chiều dài). Kiểm lịch, UTC ID, kiểu, hash và lưới trước khi tính đặc trưng. Chưa có loader hay bộ chuyển đổi từ 83 cột. Không suy giờ công bố từ giờ quan sát.
+
+real_request và authorized_run không có trust root. Cần duyệt riêng cấu hình cuối, manifest và chứng từ validation ràng buộc fingerprint cùng Run ID trước khi cấp loader. Không có quyền test. SharedRegistry dùng duy nhất DB dưới QA trong workspace và định danh study/partition cố định. Chỉ kiểm cơ chế transaction bằng DB giả. RUNNING có thể đã tiếp xúc nhãn, kể cả khi chưa ghi LABELS_OPEN. Nếu lỗi hoặc crash dừng và chuyển Kiên xem nhật ký, không tự chạy lại, không xóa DB. Cần bảo vệ DB và chống tạo workspace khác khi vận hành. Không dùng cơ chế synthetic làm giấy phép.

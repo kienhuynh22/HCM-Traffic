@@ -17,7 +17,7 @@ import json
 import tempfile
 from uuid import uuid4
 from validation_prep.core import SCENARIOS, canonical, digest, require
-from validation_runner.policy import FLAGS, OUT, CODE, PIN, rehearsal, fixture, safe
+from validation_runner.policy import FLAGS, OUT, CODE, PIN, rehearsal, fixture, safe, verify
 from validation_runner.data_adapter import synthetic, adapt, labels
 from validation_runner.evaluation import evaluate, simulated_order
 from validation_runner.run_registry import Registry
@@ -28,7 +28,7 @@ def run(root: Path, variant=False) -> dict:
     require(root.parent == OUT and type(variant) is bool, "run directory")
     safe(root, OUT)
     configure()
-    from validation_runner.model_adapter import connect, refit, design, predict
+    from validation_runner.model_adapter import connect
     doc = fixture()
     permit = rehearsal(doc, "SYNTHETIC_ONLY")
     api = connect(CODE, doc)
@@ -38,9 +38,45 @@ def run(root: Path, variant=False) -> dict:
                 commit=doc["commit"], scenarios=list(SCENARIOS),
                 python=sys.version, seed=42)
     reg = Registry(root, meta)
+    reg.advance('AUTHORIZED')
+    reg.advance('RUNNING')
+    return execute(reg, meta, api, doc, train, ev)
+
+
+def authorized_run(release, run_id, loader):
+    from .policy import TRUSTED_RELEASE, TRUSTED_AUTHORITY
+    from .run_registry import SharedRegistry
+    from .analytical import decode
+    # Second boundary prevents direct invocation of this continuation.
+    if TRUSTED_RELEASE is None or TRUSTED_AUTHORITY is None:
+        raise PermissionError("not provisioned")
+    from .policy import fingerprint
+    fp = fingerprint(release)
+    require(fp == TRUSTED_RELEASE and TRUSTED_AUTHORITY.freeze_receipt(fp)
+            and TRUSTED_AUTHORITY.access_receipt(fp, "validation", run_id), "grant")
+    from validation_runner.model_adapter import connect
+    config = fixture()
+    api = connect(CODE, config)
+    manifest = release["input_manifest"]
+    meta = dict(dataset=digest(canonical(manifest)), freeze=fp, run_id=run_id,
+                commit=CODE.name, authorization=run_id, scenarios=list(SCENARIOS),
+                python=sys.version)
+    reg = SharedRegistry(meta)
+
     try:
         reg.advance("AUTHORIZED")
-        reg.advance("RUNNING")
+        reg.advance("RUNNING", source_access_may_begin=True)
+        train, ev = (decode(loader(split), split, manifest) for split in ("train", "validation"))
+    except Exception as exc:
+        reg.advance("FAILED", failed_after=reg.phase, error=type(exc).__name__, review_required=True)
+        raise
+    return execute(reg, meta, api, config, train, ev)
+
+
+def execute(reg, meta, api, doc, train, ev):
+    from validation_runner.model_adapter import refit, design, predict
+    try:
+        verify(doc)
         origins = adapt(ev, True)
         panels, fits = {}, {}
         for s, delay in SCENARIOS.items():
@@ -54,9 +90,10 @@ def run(root: Path, variant=False) -> dict:
         truth = labels(ev, origins)
         scores = evaluate(truth, origins, panels)
         reg.advance("SCORED")
-        output = dict(**FLAGS, dataset=meta["dataset"], freeze=PIN, fits=fits,
+        order_field = "simulated_order" if reg.flags == FLAGS else "validation_order"
+        output = dict(**reg.flags, dataset=meta["dataset"], freeze=meta["freeze"], fits=fits,
                       origins=len(origins), valid=len(truth), scores=scores,
-                      simulated_order=simulated_order(scores))
+                      **{order_field: simulated_order(scores)})
         output["output_sha256"] = digest(canonical(output))
         reg.advance("COMPLETED", output_sha256=output["output_sha256"], report=output)
         return output

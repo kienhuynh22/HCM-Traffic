@@ -12,7 +12,9 @@ class Observation:
     key: Key
     ci: float | None
     rain: float | None
-    published: datetime
+    published: datetime | None
+    static: tuple = ()
+    code: float | None = None
 
 
 @dataclass(frozen=True)
@@ -39,6 +41,11 @@ def synthetic(evaluation: bool, variant=False) -> Source:
 
 
 def adapt(src: Source, evaluation: bool) -> tuple[Key, ...]:
+    from .analytical import VERSION as ANALYTICAL, FIT, EVAL
+    if src.version == ANALYTICAL:
+        days = EVAL if evaluation else FIT
+        require(src.days == days and FIT[-1] < EVAL[0], "analytical split")
+        return tuple(r.key for r in src.rows if r.key.target <= instant(r.key.at.date(), 180))
     days = EVALUATION if evaluation else TRAIN
     require(src.version == VERSION and src.days == days and TRAIN[-1] < EVALUATION[0], "split")
     grid = tuple(Key(r, instant(d, i*5)) for d in days for r in ROUTES for i in range(37))

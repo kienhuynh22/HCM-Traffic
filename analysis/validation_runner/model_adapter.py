@@ -8,7 +8,8 @@ import pandas as pd
 import sklearn
 from validation_prep.core import digest, require, Key, Prediction, RAW
 from .policy import ORDER, REF, verify, CODE, safe
-from .data_adapter import Source, adapt, labels, TRAIN
+from .data_adapter import Source, adapt, labels, TRAIN, VERSION
+from .analytical import FIT
 
 
 class Predictor(Protocol):
@@ -54,20 +55,26 @@ def frame(src: Source) -> pd.DataFrame:
     for row in src.rows:
         k = row.key
         t = k.at
-        i = int(k.route[-2:])
+        if src.version == VERSION:
+            i = int(k.route[-2:])
+            static = ("fake", 2+i%3, i, i%4, 500+i*30)
+            code = 51 if row.rain else 0
+        else:
+            static, code = row.static, row.code
         records.append(dict(local_date=t.date().isoformat(), time_slot=t.strftime("%H:%M"),
             slot_minutes=t.hour*60+t.minute, segment_direction_id=k.route,
-            day_type="weekend" if t.weekday() >= 5 else "weekday", road_type="fake",
-            lanes_mean=2+i%3, junction_count=i, signal_count=i%4, segment_length_m=500+i*30,
+            day_type="weekend" if t.weekday() >= 5 else "weekday", road_type=static[0],
+            lanes_mean=static[1], junction_count=static[2], signal_count=static[3], segment_length_m=static[4],
             valid_ci=row.ci is not None, ci=row.ci, valid_weather=row.rain is not None,
-            precipitation_mm=row.rain, weather_code=51 if row.rain else 0,
-            published=(row.published-t.replace(hour=0, minute=0)).total_seconds()/60))
+            precipitation_mm=row.rain, weather_code=code,
+            published=None if row.published is None else (row.published-t.replace(hour=0, minute=0)).total_seconds()/60))
     return pd.DataFrame(records)
 
 
 def design(features, src: Source, keys: tuple[Key, ...], history: pd.DataFrame,
            delay: int, publication=False) -> pd.DataFrame:
-    require(keys == adapt(src, src.days != TRAIN), "misaligned origins")
+    require(keys == adapt(src, src.days not in (TRAIN, FIT)), "misaligned origins")
+    require(not publication or all(r.published for r in src.rows), "publication unavailable")
     raw = frame(src)
     samples = raw.loc[raw.slot_minutes <= 1125].copy()
     samples["target_slot"] = [k.target.strftime("%H:%M") for k in keys]

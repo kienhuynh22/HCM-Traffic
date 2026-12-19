@@ -15,6 +15,7 @@ class Integration(unittest.TestCase):
         doc = fixture()
         api = connect(CODE, doc)
         cls.features = api[0]
+        cls.api = api
         cls.train, cls.ev = synthetic(False), synthetic(True)
         cls.keys = adapt(cls.ev, True)
         cls.spy = {}
@@ -124,3 +125,24 @@ class Integration(unittest.TestCase):
         changed = design(self.features, self.train, keys, history, 5)
         pd.testing.assert_frame_equal(original.iloc[:8*408], changed.iloc[:8*408])
         self.assertFalse(original.equals(changed))
+
+    def test_contract_pipeline(self):
+        from .test_analytical import fake, FIT, EVAL
+        from .analytical import decode, VERSION
+        from .evaluation import evaluate, simulated_order
+        from validation_prep.core import digest, SCENARIOS
+        inputs = []
+        for partition, days in (("train", FIT), ("validation", EVAL)):
+            blob = fake(days)
+            meta = dict(version=VERSION, registry_version="fixture",
+                        routes={r:["fake",2,1,2,500] for r in ROUTES},
+                        sha256={partition:digest(blob)})
+            inputs.append(decode(blob, partition, meta))
+        train, ev = inputs
+        keys = adapt(ev, True)
+        panels = {}
+        for name, delay in SCENARIOS.items():
+            fitted = refit(self.api, fixture(), train, delay, {})
+            x = design(self.features, ev, keys, fitted.history, delay)
+            panels[name] = predict(fitted, x)
+        self.assertEqual(len(simulated_order(evaluate(labels(ev, keys), keys, panels))), 4)

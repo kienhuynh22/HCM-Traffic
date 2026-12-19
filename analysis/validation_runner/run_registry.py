@@ -24,9 +24,12 @@ class Registry:
         self.phase = None
         self._record("CREATED")
 
+    trial = TRIAL
+    flags = FLAGS
+
     def _record(self, status: str, **fields):
         record = dict(self.meta, **fields)
-        record.update(FLAGS, status=status, timestamp=datetime.now(timezone.utc).isoformat(),
+        record.update(self.flags, status=status, timestamp=datetime.now(timezone.utc).isoformat(),
                       completed=status == "COMPLETED", run_id=self.meta["run_id"])
         with closing(sqlite3.connect(self.db)) as db, db:
             db.execute("BEGIN IMMEDIATE")
@@ -34,14 +37,31 @@ class Registry:
                        "trial TEXT,status TEXT,record TEXT,PRIMARY KEY(trial,status))")
             if self.phase is not None:
                 last = db.execute("SELECT record FROM events WHERE trial=? ORDER BY rowid DESC LIMIT 1",
-                                  (TRIAL,)).fetchone()
+                                  (self.trial,)).fetchone()
                 require(last and json.loads(last[0])["status"] == self.phase and
                         json.loads(last[0])["run_id"] == record["run_id"], "stale transition")
             db.execute("INSERT INTO events VALUES (?,?,?)",
-                       (TRIAL, status, json.dumps(record, allow_nan=False)))
+                       (self.trial, status, json.dumps(record, allow_nan=False)))
         self.phase = status
 
     def advance(self, status: str, **fields):
         require(self.phase not in ("COMPLETED", "FAILED") and
                 (status == "FAILED" or status == STEPS[STEPS.index(self.phase)+1]), "transition")
         self._record(status, **fields)
+
+
+class SharedRegistry(Registry):
+    # Single workspace identity, independent of reports, run id and revisions.
+    trial = "DS111/main12/validation"
+    flags = {"scope": "validation"}
+
+    def __init__(self, metadata: dict):
+        from .policy import QA, TRUSTED_RELEASE
+        require(TRUSTED_RELEASE is not None and metadata["freeze"] == TRUSTED_RELEASE,
+                "shared registry disabled")
+        self.db = safe(QA / "ds111_validation.sqlite", QA)
+        for suffix in ("-journal", "-wal", "-shm"):
+            safe(Path(str(self.db)+suffix), QA)
+        self.meta = dict(metadata)
+        self.phase = None
+        self._record("CREATED")
