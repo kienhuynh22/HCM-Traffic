@@ -76,3 +76,31 @@ class Contract(unittest.TestCase):
         with self.assertRaises(Rejected):
             SharedRegistry({})
         loader.assert_not_called()
+
+    def test_manifest_binding(self):
+        from .inputs import verify_manifest, FILES
+        doc = {"train_sha256": "a"*64}
+        manifest = dict(version=VERSION, train="a"*64, split="validation",
+                        files=dict.fromkeys(FILES, "b"*64))
+        verify_manifest(manifest, doc)
+        for field, value in (("split","test"), ("files",{}), ("train","c"*64)):
+            with self.assertRaises(Rejected):
+                verify_manifest(dict(manifest, **{field:value}), doc)
+
+    def test_draft_and_direct_denied(self):
+        from .preflight import preflight
+        from .cli import authorized_run
+        doc = fixture()
+        doc["target_implementation"] = {}
+        with self.assertRaises(Rejected):
+            preflight(doc)
+        with self.assertRaises(PermissionError):
+            authorized_run(doc, "fake")
+
+    def test_direct_input_denied_before_metadata(self):
+        from unittest.mock import patch
+        from .inputs import validation_inputs
+        with patch("pathlib.Path.lstat", side_effect=AssertionError) as spy:
+            with self.assertRaises(Rejected):
+                validation_inputs({}, fixture(), Mock())
+            spy.assert_not_called()

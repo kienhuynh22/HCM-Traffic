@@ -99,7 +99,8 @@ def real_request(doc: dict, authority: Authority, split: str, run_id: str, loade
             and authority.freeze_receipt(fp) and authority.access_receipt(fp, split, run_id)):
         raise PermissionError("no independent receipts")
     from .cli import authorized_run
-    return authorized_run(doc, run_id, loader)
+    require(loader is None, "no arbitrary loaders")
+    return authorized_run(doc, run_id)
 
 
 def rehearsal(doc: dict, scope: str) -> str:

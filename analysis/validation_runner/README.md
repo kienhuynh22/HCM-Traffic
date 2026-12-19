@@ -74,4 +74,10 @@ run_tests gọi đúng ba module. test_replay chạy hai tiến trình CLI và m
 
 analytical.decode chỉ nhận byte CSV 90 cột đã có 7 mask, từ điển analysis/phase1/dictionary.tsv và manifest độc lập (version, sha256 theo split, registry_version, routes với loại đường, làn, nút, đèn, chiều dài). Kiểm lịch, UTC ID, kiểu, hash và lưới trước khi tính đặc trưng. Chưa có loader hay bộ chuyển đổi từ 83 cột. Không suy giờ công bố từ giờ quan sát.
 
-real_request và authorized_run không có trust root. Cần duyệt riêng cấu hình cuối, manifest và chứng từ validation ràng buộc fingerprint cùng Run ID trước khi cấp loader. Không có quyền test. SharedRegistry dùng duy nhất DB dưới QA trong workspace và định danh study/partition cố định. Chỉ kiểm cơ chế transaction bằng DB giả. RUNNING có thể đã tiếp xúc nhãn, kể cả khi chưa ghi LABELS_OPEN. Nếu lỗi hoặc crash dừng và chuyển Kiên xem nhật ký, không tự chạy lại, không xóa DB. Cần bảo vệ DB và chống tạo workspace khác khi vận hành. Không dùng cơ chế synthetic làm giấy phép.
+## Preflight riêng
+
+Chạy preflight.py check bằng runtime modeling với -I -B để đối chiếu hồ sơ đã duyệt cục bộ và source. Lệnh check không cấp quyền và không đọc metadata tập dữ liệu. Chế độ execute yêu cầu bộ pin do Kiên quản lý riêng, receipt validation đúng SHA, fingerprint freeze, HEAD runner, Run ID, hash train và ba hash đầu vào đúng split. Không nhận đường dẫn hay override từ CLI. Không tạo pin từ grant chưa xác thực. Cần bảo vệ thư mục operator và DB bằng quyền hệ điều hành ngoài tiến trình chạy. Đây là neo tin cậy vận hành cục bộ, không xác thực chữ ký hoặc chống quản trị viên sửa tệp.
+
+inputs.py dùng duy nhất đường dẫn cố định. Sau cấp phép và đặt chỗ, kiểm digest byte nguồn trước parse. Tái dùng normalize, grid, temporal và quality.evaluate từ phase2a, giữ 83 cột rồi thêm 7 mask. Không gọi CLI train-only. Tính digest bảng dẫn xuất trong bộ nhớ và lưu trong nhật ký trước chấm. Cần analysis/phase2a và analysis/phase1/dictionary.tsv cả khi chạy test hợp đồng.
+
+SharedRegistry yêu cầu SQLite đã được Kiên cấp riêng với user_version 311, vị trí duy nhất dưới QA. Kiểm integrity và mở mode=rw, transaction BEGIN IMMEDIATE theo study/partition. Không xóa hay tạo lại registry khi lỗi. Từ RUNNING có thể đã tiếp xúc nhãn. Giữ trạng thái, dừng và xin Kiên xử lý. Không có quyền test hoặc retry tự động.

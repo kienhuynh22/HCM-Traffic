@@ -43,10 +43,10 @@ def run(root: Path, variant=False) -> dict:
     return execute(reg, meta, api, doc, train, ev)
 
 
-def authorized_run(release, run_id, loader):
+def authorized_run(release, run_id):
     from .policy import TRUSTED_RELEASE, TRUSTED_AUTHORITY
     from .run_registry import SharedRegistry
-    from .analytical import decode
+    from .inputs import verify_manifest, validation_inputs
     # Second boundary prevents direct invocation of this continuation.
     if TRUSTED_RELEASE is None or TRUSTED_AUTHORITY is None:
         raise PermissionError("not provisioned")
@@ -57,7 +57,9 @@ def authorized_run(release, run_id, loader):
     from validation_runner.model_adapter import connect
     config = fixture()
     api = connect(CODE, config)
-    manifest = release["input_manifest"]
+    manifest = TRUSTED_AUTHORITY.manifest(fp, run_id)
+    verify_manifest(manifest, release)
+    require(TRUSTED_AUTHORITY.manifest_digest == digest(canonical(manifest)), "manifest receipt")
     meta = dict(dataset=digest(canonical(manifest)), freeze=fp, run_id=run_id,
                 commit=CODE.name, authorization=run_id, scenarios=list(SCENARIOS),
                 python=sys.version)
@@ -66,7 +68,7 @@ def authorized_run(release, run_id, loader):
     try:
         reg.advance("AUTHORIZED")
         reg.advance("RUNNING", source_access_may_begin=True)
-        train, ev = (decode(loader(split), split, manifest) for split in ("train", "validation"))
+        train, ev, meta["analytical_sha256"] = validation_inputs(manifest, release, reg)
     except Exception as exc:
         reg.advance("FAILED", failed_after=reg.phase, error=type(exc).__name__, review_required=True)
         raise
@@ -86,7 +88,7 @@ def execute(reg, meta, api, doc, train, ev):
                            days=sorted({str(k.at.date()) for keys in spy.values() for k in keys}))
             X = design(api[0], ev, origins, fit.history, delay)
             panels[s] = predict(fit, X)
-        reg.advance("LABELS_OPEN")
+        reg.advance("LABELS_OPEN", analytical_sha256=meta.get("analytical_sha256"))
         truth = labels(ev, origins)
         scores = evaluate(truth, origins, panels)
         reg.advance("SCORED")

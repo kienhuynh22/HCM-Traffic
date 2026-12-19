@@ -31,7 +31,8 @@ class Registry:
         record = dict(self.meta, **fields)
         record.update(self.flags, status=status, timestamp=datetime.now(timezone.utc).isoformat(),
                       completed=status == "COMPLETED", run_id=self.meta["run_id"])
-        with closing(sqlite3.connect(self.db)) as db, db:
+        target = self.db if self.trial == TRIAL else self.db.as_uri()+"?mode=rw"
+        with closing(sqlite3.connect(target, uri=self.trial != TRIAL)) as db, db:
             db.execute("BEGIN IMMEDIATE")
             db.execute("CREATE TABLE IF NOT EXISTS events("
                        "trial TEXT,status TEXT,record TEXT,PRIMARY KEY(trial,status))")
@@ -59,9 +60,15 @@ class SharedRegistry(Registry):
         from .policy import QA, TRUSTED_RELEASE
         require(TRUSTED_RELEASE is not None and metadata["freeze"] == TRUSTED_RELEASE,
                 "shared registry disabled")
+        # Must be provisioned once under operator control. Never silently recreate.
         self.db = safe(QA / "ds111_validation.sqlite", QA)
+        require(self.db.is_file(), "missing protected registry")
         for suffix in ("-journal", "-wal", "-shm"):
             safe(Path(str(self.db)+suffix), QA)
+        with closing(sqlite3.connect(self.db.as_uri()+"?mode=rw", uri=True)) as db:
+            require(db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+                    and db.execute("PRAGMA user_version").fetchone() == (311,),
+                    "unverified registry")
         self.meta = dict(metadata)
         self.phase = None
         self._record("CREATED")
