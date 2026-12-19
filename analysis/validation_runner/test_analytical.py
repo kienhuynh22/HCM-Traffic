@@ -104,3 +104,76 @@ class Contract(unittest.TestCase):
             with self.assertRaises(Rejected):
                 validation_inputs({}, fixture(), Mock())
             spy.assert_not_called()
+
+class ExecutionPreflight(unittest.TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        from validation_prep.core import canonical
+        from . import preflight as pf, policy
+        from .inputs import FILES
+
+        self.pf = pf
+        config = fixture()
+        doc = dict(config, status="APPROVED", scope="mock", approval=True,
+                   candidate_freeze_approved=True, validation_locked=True, test_locked=True,
+                   validation_authorized=False, test_access_authorized=False, winner=None,
+                   runner_contract_sha256=policy.PIN, cross_family_tie_order=config["order"],
+                   train_sha256="a"*64, target_implementation=dict(
+                       accepted_commit=policy.COMMIT, runner_pin=policy.COMMIT,
+                       source_sha256={"src/"+k+".py": h for k, h in config["hashes"].items()}))
+        doc["fingerprint"] = fingerprint(doc)
+        grant = dict(freeze=doc["fingerprint"], runner="mock-head", scope="validation",
+                     authorized=True, run_id="mock", manifest=dict(
+                         version=VERSION, split="validation", train=doc["train_sha256"],
+                         files=dict.fromkeys(FILES, "b"*64)))
+        pins = dict(approved_fingerprint=doc["fingerprint"], grant_sha256=digest(canonical(grant)))
+        self.files = {pf.APPROVAL: doc, pf.RECEIPT: grant, pf.ANCHORS: pins}
+
+        def source(path, base):
+            if base == policy.CODE:
+                return policy.safe(path, base)
+            mock = Mock()
+            mock.read_bytes.return_value = json.dumps(self.files[path]).encode()
+            return mock
+
+        self.enterContext(patch.object(pf, "safe", side_effect=source))
+        self.enterContext(patch.object(pf.subprocess, "check_output", side_effect=[b"", b"mock-head"]))
+        self.run_mock = self.enterContext(patch("validation_runner.cli.authorized_run", autospec=True))
+
+    def test_execution(self):
+        from . import policy
+
+        def continuation(doc, run_id):
+            auth = policy.TRUSTED_AUTHORITY
+            loader = Mock()
+            with self.assertRaisesRegex(Rejected, "no arbitrary loaders"):
+                real_request(doc, auth, "validation", run_id, loader)
+            with self.assertRaises(Rejected):
+                real_request(doc, auth, "test", run_id, None)
+            loader.assert_not_called()
+            return "mock result"
+
+        self.run_mock.side_effect = continuation
+        self.assertEqual(self.pf.main("execute"), "mock result")
+        self.run_mock.assert_called_once_with(self.files[self.pf.APPROVAL], "mock")
+        self.assertIsNone(policy.TRUSTED_AUTHORITY)
+        self.assertIsNone(policy.TRUSTED_RELEASE)
+
+    def test_missing_grant(self):
+        from unittest.mock import patch
+        original = self.pf.safe.side_effect
+
+        def missing(path, base):
+            if path == self.pf.RECEIPT:
+                raise FileNotFoundError
+            return original(path, base)
+
+        with patch.object(self.pf, "safe", side_effect=missing), self.assertRaises(FileNotFoundError):
+            self.pf.main("execute")
+        self.run_mock.assert_not_called()
+
+    def test_wrong_pin(self):
+        self.files[self.pf.ANCHORS]["approved_fingerprint"] = "0"*64
+        with self.assertRaisesRegex(Rejected, "untrusted release"):
+            self.pf.main("execute")
+        self.run_mock.assert_not_called()

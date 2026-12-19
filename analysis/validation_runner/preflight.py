@@ -83,7 +83,7 @@ def main(mode):
     try:
         receipt = Receipt(doc, grant, git("rev-parse", "HEAD"), anchors["grant_sha256"])
         policy.TRUSTED_AUTHORITY = receipt
-        return policy.real_request(doc, receipt, "validation", receipt.run_id)
+        return policy.real_request(doc, receipt, "validation", receipt.run_id, loader=None)
     finally:
         policy.TRUSTED_AUTHORITY = None
         policy.TRUSTED_RELEASE = None
