@@ -65,7 +65,7 @@ class Final(unittest.TestCase):
         part = root / "phase3b2_validation_20261219"
         part.mkdir()
         manifest = dict(train="mock", files=dict.fromkeys(f.inputs.FILES, digest(b"mock")))
-        doc = dict(manifest=digest(canonical(manifest)), dependencies={},
+        doc = dict(manifest=digest(canonical(manifest)), dependencies={}, parameters={},
                    python=f.sys.version.split()[0], validation_analytical="mock")
         doc["fingerprint"] = f.fingerprint(doc)
         (prep / "FINAL_MODEL_FREEZE.json").write_bytes(canonical(doc))
@@ -80,7 +80,7 @@ class Final(unittest.TestCase):
                                        side_effect=lambda cmd, **kw: b"head" if cmd[1]=="rev-parse" else b""))
         self.enterContext(patch.object(f.ma, "connect", autospec=True, return_value=self.api))
         source = self.enterContext(patch.object(f.inputs, "load_train", autospec=True))
-        source.return_value = (Mock(), Mock(), {"sha256": {}}, None)
+        source.return_value = (Mock(), f.ma.pd.DataFrame(), {"sha256": {}}, None)
         cal = f.ma.pd.DataFrame(dict(local_date=list(map(str, f.EVAL)), split="validation",
                                      status="captured", expected="444", exported="444"))
         self.enterContext(patch("phase2a.schema.frame", side_effect=[Mock(), cal, Mock()]))
@@ -88,8 +88,9 @@ class Final(unittest.TestCase):
         table.return_value.to_csv.return_value = "mock"
         self.enterContext(patch.object(f, "decode", autospec=True))
         self.enterContext(patch.object(f, "combine", autospec=True, return_value=Mock(version=f.VERSION)))
+        self.enterContext(patch.object(f, "parity", autospec=True))
         self.enterContext(patch.object(f, "fit", autospec=True, return_value=(
-            dict.fromkeys(f.SCENARIOS, "fixture"), "history", {})))
+            dict.fromkeys(f.SCENARIOS, "fixture"), f.ma.pd.DataFrame(), {})))
         for grant in (self.grant, dict(authorized=True, scope="final_refit_only",
                                        test_authorized=False, freeze=f.PIN, runner="head",
                                        manifest=doc["manifest"])):
@@ -138,3 +139,118 @@ class Final(unittest.TestCase):
             y = f.design(self.api[0], replace(self.ev, rows=rows), keys, hist, delay)
             self.assertTrue(x.iloc[3].equals(y.iloc[3]))
             self.assertEqual(x.iloc[3].ci_last_avail, self.ev.rows[3-delay//5].ci)
+
+    def test_restricted_execution(self):
+        from datetime import timezone, timedelta
+        import json
+        import sys
+        from phase2a.schema import PIN as source_pin
+        from validation_runner.analytical import schema, MASKS
+        from sklearn.ensemble import RandomForestRegressor
+        from . import restricted as t
+
+        root = self.folder()
+        self.enterContext(patch.object(t, "QA", root))
+        self.enterContext(patch.object(t, "DATES", r.FUTURE))
+        self.enterContext(patch.object(f.inputs, "BASE", root))
+        self.enterContext(patch.object(f, "PREP", root))
+        self.enterContext(patch.object(f, "OUTPUT", root / "models"))
+        self.enterContext(patch.object(t.subprocess, "check_output",
+                                       side_effect=lambda cmd, **kw: b"sha" if cmd[1]=="rev-parse" else b""))
+        self.enterContext(patch.object(t.ma, "connect", autospec=True, return_value=self.api))
+        with self.assertRaises(FileNotFoundError):
+            t.execute()
+        (root / "operator").mkdir()
+        part = root / "20261213_main12_v1" / t.PARTITION
+        part.mkdir(parents=True)
+        rows = []
+        for obs in self.ev.rows:
+            k = obs.key
+            tm = k.at
+            reg = "main13_20261117_869a0f5a"
+            parts = ["fake", reg, k.route, "D", tm.astimezone(timezone.utc).isoformat()]
+            rows.append(dict(observation_id=digest(json.dumps(parts, separators=(",", ":")).encode()),
+                             segment_direction_id=k.route, registry_version=reg, target_method="fake",
+                             segment_id=k.route, direction_id="D", scheduled_at=tm.isoformat(),
+                             day_type="weekend" if tm.weekday() >= 5 else "weekday",
+                             local_date=str(tm.date()), day_of_week=tm.isoweekday(),
+                             time_slot=tm.strftime("%H:%M"), road_type="fake", lanes_mean="2",
+                             junction_count="1", signal_count="2", segment_length_m="500",
+                             weather_valid_at=tm.isoformat(), precipitation_window_end=tm.isoformat(),
+                             precipitation_window_start=(tm-timedelta(minutes=5)).isoformat(),
+                             ci=".4", ci_raw=".4", ci_ready="true", ci_status="valid",
+                             target_valid_coverage="1", weather_code="1", precipitation_mm="0",
+                             weather_gap_s="0", weather_grid_distance_m="0", precipitation_interval_seconds="300"))
+        columns = sorted(set(schema())-set(MASKS)-{"study_id"})+["study_id"]
+        raw = f.ma.pd.DataFrame(rows).reindex(columns=columns, fill_value="")
+        cal = f.ma.pd.DataFrame(dict(local_date=list(map(str, t.DATES)), split="test",
+                                     status="captured", expected="444", exported="444"))
+        ex = f.ma.pd.DataFrame(columns=["local_date", "time_slot", "collector13_status"])
+        files = {}
+        for name, table in zip(f.inputs.FILES, (raw, cal, ex)):
+            blob = table.to_csv(index=False).encode()
+            (part / name).write_bytes(blob)
+            files[name] = digest(blob)
+        fitted = f.fit(self.api, self.src)
+        models, history, counts = fitted
+        counts.update(routes=raw[f.inputs.STATIC].drop_duplicates().to_dict("records"), runner="fit")
+        params = models["t_minus_5"]["rf"].get_params()
+        for s, delay in f.SCENARIOS.items():
+            keys = f.grid(self.src, r.DAYS)
+            truth = f.labels(self.src, keys)
+            x = f.design(self.api[0], self.src, keys, history, delay).loc[list(truth)]
+            expected = self.api[1].fit_hybrid_alpha(x.assign(target_ci=[y.value for y in truth.values()]))
+            self.assertEqual(counts["hybrid"][s]["alpha"], expected)
+            self.assertEqual(models[s]["rf"].get_params(), params)
+            self.assertEqual(len(truth), counts["labels"])
+        doc = dict(python=sys.version.split()[0], dependencies={}, manifest="fixture", parameters=params)
+        doc["fingerprint"] = f.fingerprint(doc)
+        self.enterContext(patch.object(f, "PIN", doc["fingerprint"]))
+        (root / "FINAL_MODEL_FREEZE.json").write_bytes(canonical(doc))
+        pin = f.save_bundle(f.OUTPUT, fitted, "fixture", f.PIN, {})
+        _, loaded = f.load_verified(f.OUTPUT, pin)
+        f.parity(models, loaded, params)
+        (f.OUTPUT / "verified.json").write_bytes(canonical(dict(parity=True, bundle=pin, runner="fit")))
+        grant = dict(scope=t.PARTITION, authorized=True, runner="sha", run_id="fake",
+                     policy=f.SCOPE, method=f.PIN, bundle=pin, study=t.STUDY,
+                     manifest=dict(source_pin=source_pin, source="20261213_main12_v1",
+                                   partition=t.PARTITION, files=files))
+
+        def issue(g):
+            (root / "operator/final_test_pins.json").write_bytes(canonical(
+                dict(grant_sha256=digest(canonical(g)), bundle=pin)))
+            (root / "final_test_grant.json").write_bytes(canonical(g))
+
+        for bad in ("validation", r.SCOPE, "final_refit_only"):
+            issue(dict(grant, scope=bad))
+            with self.assertRaises(Rejected):
+                t.execute()
+        db = sqlite3.connect(root / "ds111_final.sqlite")
+        db.executescript("PRAGMA user_version=401; CREATE TABLE events("
+                         "trial TEXT,status TEXT,record TEXT,PRIMARY KEY(trial,status));")
+        db.close()
+        issue(grant)
+        with patch.object(RandomForestRegressor, "fit", side_effect=AssertionError), \
+                patch.object(f.ma.pd.DataFrame, "to_pickle", side_effect=AssertionError):
+            report = t.execute()
+        self.assertEqual(report["origins"], 1632)
+        self.assertEqual(report["primary"], "t_minus_5")
+        self.assertEqual(report["sensitivity"], "t_minus_10")
+        self.assertEqual(report["winner"], f.WINNER)
+        self.assertTrue(all(m["coverage"] == 1 for p in report["scores"].values() for m in p.values()))
+        issue(dict(grant, run_id="other"))
+        (root / "final_test_result.json").rename(root / "result-copy.json")
+        with self.assertRaisesRegex(Rejected, "prior execution"):
+            t.execute()
+
+    def test_superior_reference_and_coverage(self):
+        from . import restricted as t
+        from validation_prep.core import Label, Prediction
+        k = self.ev.rows[0].key
+        panel = {m: {k: Prediction(float(m == f.WINNER), False)} for m in t.METHODS}
+        panels = {s: panel for s in f.SCENARIOS}
+        truth = {k: Label(0, 0.)}
+        self.assertEqual(t.evaluate((k,), truth, panels)["winner"], f.WINNER)
+        panel[f.WINNER].clear()
+        with self.assertRaises(Rejected):
+            t.evaluate((k,), truth, panels)
