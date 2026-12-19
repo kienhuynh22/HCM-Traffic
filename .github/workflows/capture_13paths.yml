@@ -54,11 +54,11 @@ on:
         type: boolean
         default: false
 
-  # Daily scheduled pilot run for afternoon window: 16:00 - 19:00 VN (37 slots, 5-minute intervals).
+  # Operational days only (year checked in window job) for afternoon window: 16:00 - 19:00 VN (37 slots, 5-minute intervals).
   # 08:40 UTC = 15:40 Asia/Ho_Chi_Minh (provides 20-minute margin for runner spinup,
   # dependency caching, reference inputs download, and state ledger reconciliation before 16:00 slot 1).
   schedule:
-    - cron: '40 8 * * *'
+    - cron: '40 8 20-24 12 *'
 
 concurrency:
   group: capture-13paths
@@ -69,7 +69,32 @@ permissions:
   actions: read
 
 jobs:
+  window:
+    if: github.repository == 'kienhuynh22/HCM-Traffic' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      allowed: ${{ steps.window.outputs.allowed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/operational_window.py
+          sparse-checkout-cone-mode: false
+      - id: window
+        env:
+          DATE: ${{ inputs.date }}
+          MODE: ${{ inputs.mode }}
+          INIT: ${{ inputs.allow_init_state }}
+          IMPORT_SOURCE: ${{ inputs.import_external_source }}
+          AUTOMATED: ${{ inputs.automated }}
+          DRY: ${{ inputs.dry_run }}
+        run: python3 scripts/operational_window.py
+
   capture:
+    needs: window
+    if: needs.window.outputs.allowed == 'true'
     name: Execute 13-Path Capture
     runs-on: ubuntu-latest
     timeout-minutes: 240
@@ -453,6 +478,8 @@ jobs:
             DRY_RUN_ARG="--dry-run"
           fi
 
+          # Recheck time and the resolved date just before starting capture.
+          python -c 'import os, sys; from scripts.operational_window import ICT, in_window, datetime; sys.exit(not in_window(datetime.now(ICT), os.environ["DATE"]))'
           if [ "$MODE" = "trial_3slots" ]; then
             echo "Executing in TRIAL mode (3 slots, dynamic future schedule)..."
             python scripts/run_runner_trial.py \
@@ -633,14 +660,44 @@ jobs:
               f.write("\n".join(lines) + "\n")
           EOF
 
+      - name: Seal operational capture before upload
+        if: always() && steps.verify-state.outputs.state_verified == 'true'
+        run: |
+          mkdir -p artifacts/sealed
+          for bundle in artifacts/run_bundles/*.tar.gz; do
+            test -f "$bundle"
+            openssl cms -encrypt -binary -aes-256-gcm -in "$bundle" -outform DER \
+              -out "$RUNNER_TEMP/capture.cms" config/ci/capture-recipient.crt
+            mv "$RUNNER_TEMP/capture.cms" "artifacts/sealed/$(basename "$bundle").cms"
+          done
+
       - name: Upload Run Artifacts and Checkpoint
         if: always() && steps.verify-state.outputs.state_verified == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: capture-outputs-${{ steps.run-scope.outputs.mode }}-${{ steps.run-scope.outputs.date }}-run${{ github.run_id }}
           path: |
-            artifacts/run_bundles/
+            artifacts/sealed/
             artifacts/checkpoints/
-            logs/
           if-no-files-found: warn
           retention-days: 90
+
+      - name: Export isolated main12 replay after successful capture
+        if: success() && steps.execute-step.outcome == 'success' && steps.verify-state.outputs.state_verified == 'true'
+        env:
+          DAY: ${{ steps.run-scope.outputs.date }}
+        run: |
+          bundle="artifacts/run_bundles/hcm_traffic_afternoon_37slots_${DAY}_run${GITHUB_RUN_ID}_attempt${GITHUB_RUN_ATTEMPT}.tar.gz"
+          python -m scripts.export_operational "$bundle" "$DAY" "$GITHUB_RUN_ID" "$GITHUB_SHA" "$RUNNER_TEMP/session.json"
+          mkdir -p artifacts/operational
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/session.json" -outform DER \
+            -out "artifacts/operational/$DAY.json.cms" config/ci/dashboard-recipient.crt
+
+      - name: Upload encrypted dashboard session only
+        if: success() && steps.execute-step.outcome == 'success' && steps.verify-state.outputs.state_verified == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-operational-${{ steps.run-scope.outputs.date }}-run${{ github.run_id }}
+          path: artifacts/operational/*.json.cms
+          if-no-files-found: error
+          retention-days: 14
