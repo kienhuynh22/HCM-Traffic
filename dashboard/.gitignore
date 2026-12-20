@@ -1,0 +1,6 @@
+# Sản phẩm dựng nhúng dữ liệu từng quan sát: chỉ gửi riêng, không commit
+*.html
+!khung_dashboard.html
+dau_vao/
+*.zip
+*.csv

@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HCM-Traffic · Dynamic Dashboard</title>
+<style>
+:root {
+  color-scheme: light;
+  --plane: #f3f5f8; --surface: #ffffff; --ink: #191919; --ink2: #5d6573; --ink3: #8a93a3;
+  --hair: #e5e8ee; --axis: #c2c2c2; --ring: rgba(11,11,11,.08);
+  --navy: #0e1c30; --navy2: #183a63; --on-navy: #ffffff; --on-navy2: #b7c5d9;
+  --good: #0aac23; --good-text: #006c10; --warn: #fbb315; --serious: #f18a59; --crit: #dc3c3d;
+  --missing: #d8dce3; --missing-ink: #6b7280;
+  --r100: #cce3fd; --r200: #9dc8f7; --r300: #6aabf1; --r400: #338ced; --r450: #257de0; --r550: #1b64be; --r650: #0f4a96; --r700: #0e3d7e;
+  --speed: #f47230; --rain: #00b894;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plane); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+button, select, input { font: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 12px; }
+
+/* ---------- thanh trạng thái ---------- */
+.top { background: linear-gradient(115deg, var(--navy) 0%, #12294a 55%, var(--navy2) 100%); color: var(--on-navy); }
+.top-in { max-width: 1440px; margin: 0 auto; padding: 18px 28px 16px; }
+.brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.logo { width: 38px; height: 38px; border-radius: 10px; background: rgba(255,255,255,.08); display: grid; place-items: center; flex: none; }
+.brand h1 { font-size: 18px; font-weight: 650; margin: 0; letter-spacing: .1px; }
+.brand .sub { color: var(--on-navy2); font-size: 12.5px; margin-top: 1px; }
+.brand .grow { flex: 1; min-width: 12px; }
+.synth { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 6px; font-weight: 700; font-size: 12px; letter-spacing: .5px;
+  color: #0b0b0b; background: repeating-linear-gradient(-45deg, #fbb315 0 10px, #f5c54a 10px 20px); box-shadow: 0 0 0 1px rgba(0,0,0,.15) inset; }
+.synth[hidden] { display: none; }
+.synth.obs { color: #0e3d7e; background: #e8f1fd; box-shadow: 0 0 0 1px #9dc8f7 inset; }
+.statusrow { display: flex; align-items: stretch; gap: 22px; flex-wrap: wrap; margin-top: 16px; }
+.state { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-weight: 750; font-size: 13px; letter-spacing: .6px; align-self: center; }
+.state .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.state svg { width: 14px; height: 14px; }
+.st-LIVE { background: var(--good); color: #fff; }
+.st-LIVE .dot { animation: pulse 1.6s ease-out infinite; }
+.st-SNAPSHOT { background: rgba(255,255,255,.14); color: #fff; box-shadow: 0 0 0 1px rgba(255,255,255,.25) inset; }
+.st-DELAYED { background: var(--warn); color: #0b0b0b; }
+.st-STALE { background: var(--serious); color: #0b0b0b; }
+.st-REPLAY { background: #e9e5ff; color: #3b2a9a; }
+.st-OFFLINE, .st-ERROR { background: var(--crit); color: #fff; }
+.st-NODATA { background: #6b7280; color: #fff; }
+.st-CONNECTING { background: rgba(255,255,255,.14); color: #fff; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 100% { box-shadow: 0 0 0 9px rgba(255,255,255,0); } }
+.meta { display: flex; gap: 22px; flex-wrap: wrap; }
+.meta div { display: flex; flex-direction: column; min-width: 92px; }
+.meta .k { color: var(--on-navy2); font-size: 11.5px; letter-spacing: .3px; }
+.meta .v { font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.meta .v small { font-weight: 500; color: var(--on-navy2); font-size: 11.5px; }
+.fresh-chip { display: inline-flex; gap: 5px; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: 1px; }
+.fc-FRESH { background: rgba(10,172,35,.25); color: #b9f5c3; } .fc-DELAYED { background: var(--warn); color: #0b0b0b; }
+.fc-STALE { background: var(--serious); color: #0b0b0b; } .fc-UNKNOWN { background: rgba(255,255,255,.18); color: #fff; } .fc-SKEW { background: var(--crit); color: #fff; }
+.controls { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: 9px; padding: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.15) inset; }
+.seg button { border: 0; background: transparent; color: var(--on-navy2); padding: 6px 14px; border-radius: 7px; cursor: pointer; font-weight: 600; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+.seg button:disabled { opacity: .45; cursor: not-allowed; }
+.btn-ghost { border: 1px solid rgba(255,255,255,.35); background: transparent; color: #fff; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; display: inline-flex; gap: 7px; align-items: center; }
+.btn-ghost:hover { background: rgba(255,255,255,.08); } .btn-ghost:disabled { opacity: .5; cursor: progress; }
+.btn-ghost svg { width: 15px; height: 15px; }
+.spin { animation: spin 0.9s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.alert { margin-top: 12px; padding: 8px 12px; border-radius: 8px; background: rgba(220,60,61,.18); box-shadow: 0 0 0 1px rgba(220,60,61,.55) inset; color: #ffe1e1; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.alert[hidden] { display: none; }
+.alert svg { width: 16px; height: 16px; flex: none; }
+
+/* ---------- nội dung ---------- */
+.wrap { max-width: 1440px; margin: 0 auto; padding: 18px 28px 36px; }
+.card { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(16,24,40,.04); padding: 16px 18px; }
+.card h2 { font-size: 15px; margin: 0; font-weight: 650; }
+.card .desc { color: var(--ink2); font-size: 12.5px; margin: 2px 0 8px; }
+.grid { display: grid; gap: 16px; margin-top: 16px; }
+.g-main { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
+.g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g-log { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+@media (max-width: 1100px) { .g-main, .g-3, .g-log { grid-template-columns: 1fr; } }
+
+/* replay */
+.replay { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.replay[hidden] { display: none; }
+.rbtn { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--hair); background: var(--surface); cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+.rbtn:hover { background: #f4f6fa; } .rbtn svg { width: 16px; height: 16px; }
+.rbtn.play { width: 46px; height: 46px; background: var(--navy); color: #fff; border: 0; } .rbtn.play svg { width: 18px; height: 18px; }
+.scrub { flex: 1; min-width: 260px; }
+.scrub input[type=range] { width: 100%; accent-color: var(--r450); height: 22px; }
+.ticks { display: flex; justify-content: space-between; color: var(--ink3); font-size: 11px; margin-top: -2px; }
+.rlabel { font-size: 12px; color: var(--ink2); display: flex; flex-direction: column; gap: 4px; }
+.rlabel select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--hair); background: var(--surface); min-width: 220px; }
+.seg2 { display: inline-flex; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; }
+.seg2 button { border: 0; background: var(--surface); padding: 6px 10px; cursor: pointer; font-size: 12.5px; color: var(--ink2); }
+.seg2 button + button { border-left: 1px solid var(--hair); }
+.seg2 button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+.filebtn { font-size: 12.5px; color: var(--r550); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 0; }
+.nowslot { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 84px; text-align: center; }
+.nowslot small { display: block; font-size: 11px; color: var(--ink3); font-weight: 500; }
+
+/* KPI */
+.kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+@media (max-width: 1100px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px var(--ring); padding: 14px 16px 13px; position: relative; overflow: hidden; }
+.kpi .lab { color: var(--ink2); font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+.kpi .lab svg { width: 14px; height: 14px; color: var(--ink3); }
+.kpi .val { font-size: 28px; font-weight: 650; margin: 3px 0 1px; letter-spacing: -.3px; }
+.kpi .val small { font-size: 14px; font-weight: 500; color: var(--ink2); margin-left: 3px; letter-spacing: 0; }
+.kpi .note { color: var(--ink2); font-size: 12px; min-height: 18px; }
+.kpi .names { font-size: 12.5px; font-weight: 600; color: var(--ink); margin-top: 1px; }
+.kpi .meter { height: 4px; border-radius: 2px; background: #eef1f5; margin-top: 9px; overflow: hidden; }
+.kpi .meter i { display: block; height: 100%; border-radius: 2px; background: var(--r450); transition: width .5s ease; }
+.flash { animation: flash 1.1s ease-out; }
+@keyframes flash { 0% { background: #e3efff; } 100% { background: var(--surface); } }
+
+/* thẻ hướng */
+.dirs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1100px) { .dirs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dir { border-radius: 12px; box-shadow: 0 0 0 1px var(--ring); padding: 11px 13px 10px 16px; position: relative; background: var(--surface); transition: box-shadow .3s; }
+.dir::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 3px 3px 0; background: var(--stripe, var(--missing)); transition: background .5s; }
+.dir .hd { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.dir .rn { font-weight: 650; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dir .dl { font-size: 11.5px; color: var(--ink2); background: #f1f3f7; border-radius: 4px; padding: 0 6px; white-space: nowrap; }
+.dir .id { color: var(--ink3); font-size: 11px; }
+.dir .ci { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; }
+.dir .ci b { font-size: 22px; font-weight: 700; min-width: 54px; font-variant-numeric: tabular-nums; }
+.dir .ci .bar { flex: 1; height: 8px; border-radius: 4px; background: #eef1f5; overflow: hidden; }
+.dir .ci .bar i { display: block; height: 100%; border-radius: 4px; width: 0; transition: width .5s ease, background .5s; }
+.dir .ci .bar.miss { background: repeating-linear-gradient(-45deg, #e6e9ee 0 5px, #f5f6f8 5px 10px); }
+.dir .row { display: flex; gap: 14px; color: var(--ink2); font-size: 12.5px; align-items: center; flex-wrap: wrap; }
+.dir .row span { display: inline-flex; gap: 5px; align-items: center; }
+.dir .row svg { width: 14px; height: 14px; }
+.dir .hist { font-size: 11.5px; color: var(--ink2); margin-top: 5px; border-top: 1px dashed var(--hair); padding-top: 5px; }
+.dir .miss-chip { display: inline-flex; gap: 5px; align-items: center; font-size: 11px; color: #7a1f1f; background: #fdecec; border-radius: 4px; padding: 1px 7px; margin-top: 6px; }
+.dir .miss-chip svg { width: 12px; height: 12px; }
+.dir .miss-chip.w { color: #6a4a00; background: #fff4d6; }
+.cilegend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); }
+.cilegend .ramp { width: 160px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #eef5fe, var(--r100), var(--r200), var(--r400), var(--r450), var(--r550), var(--r700)); }
+.cilegend .sw { width: 14px; height: 8px; border-radius: 2px; background: var(--missing); display: inline-block; }
+.hd2 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+
+/* biểu đồ */
+.chart { height: 340px; }
+.chart.sm { height: 220px; }
+/* nhật ký */
+.log { max-height: 260px; overflow: auto; font-size: 12.5px; }
+.log table { width: 100%; border-collapse: collapse; }
+.log th { text-align: left; color: var(--ink2); font-weight: 600; position: sticky; top: 0; background: var(--surface); border-bottom: 1px solid var(--hair); padding: 5px 6px; font-size: 12px; }
+.log td { padding: 5px 6px; border-bottom: 1px solid #f0f2f5; vertical-align: top; }
+.tag { display: inline-flex; gap: 4px; align-items: center; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 4px; }
+.t-ok { background: #e3f6e6; color: var(--good-text); } .t-same { background: #eef1f5; color: var(--ink2); }
+.t-rej { background: #fdecec; color: #9b1c1c; } .t-err { background: #fdecec; color: #9b1c1c; } .t-info { background: #e8f1fd; color: #0f4a96; }
+.prov { font-size: 12.5px; color: var(--ink2); }
+.prov dl { display: grid; grid-template-columns: 140px 1fr; gap: 5px 10px; margin: 6px 0 0; }
+.prov dt { color: var(--ink3); } .prov dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.foot { color: var(--ink3); font-size: 12px; margin-top: 18px; text-align: center; }
+.empty-note { color: var(--ink2); font-size: 13px; padding: 30px 0; text-align: center; }
+@media (prefers-reduced-motion: reduce) { .flash, .st-LIVE .dot, .spin { animation: none; } .dir .ci .bar i, .kpi .meter i { transition: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div>
+      <div>
+        <h1>HCM-Traffic · Giám sát ùn tắc giờ cao điểm chiều</h1>
+        <div class="sub">12 hướng tuyến · mốc 5 phút từ 16:00 đến 19:00 · Dynamic Dashboard v1 (hợp đồng dữ liệu 1.0)</div>
+      </div>
+      <div class="grow"></div>
+      <span class="synth" id="synth" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg><span id="synth-txt">SYNTHETIC DEMO · simulated stream</span></span>
+    </div>
+    <div class="statusrow">
+      <span class="state st-CONNECTING" id="state" role="status" aria-live="polite"><span class="dot"></span><span id="state-txt">ĐANG KẾT NỐI</span></span>
+      <div class="meta">
+        <div><span class="k">Phiên</span><span class="v" id="m-date">—</span></div>
+        <div><span class="k">Mốc</span><span class="v" id="m-slot">—</span></div>
+        <div><span class="k">Giờ đo (observed)</span><span class="v" id="m-obs">—</span></div>
+        <div><span class="k">Giờ phát (published)</span><span class="v" id="m-pub">—</span></div>
+        <div><span class="k">Tuổi dữ liệu</span><span class="v" id="m-age">—</span></div>
+        <div><span class="k">Lần tải thành công</span><span class="v" id="m-last">—</span></div>
+        <div><span class="k" id="m-next-k">Lần kiểm tra tới</span><span class="v" id="m-next">—</span></div>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Chế độ">
+          <button id="mode-mon" aria-pressed="true">Theo dõi</button>
+          <button id="mode-rep" aria-pressed="false">Phát lại</button>
+        </div>
+        <button class="btn-ghost" id="refresh" title="Tải lại snapshot mới nhất ngay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Làm mới</span></button>
+      </div>
+    </div>
+    <div class="alert" id="alert" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span id="alert-txt"></span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card replay" id="replay" hidden>
+    <button class="rbtn" id="r-reset" title="Về 16:00 và tạm dừng" aria-label="Đặt lại"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg></button>
+    <button class="rbtn" id="r-prev" title="Lùi một mốc" aria-label="Lùi một mốc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button class="rbtn play" id="r-play" title="Phát / tạm dừng" aria-label="Phát"><svg viewBox="0 0 24 24" fill="currentColor" id="r-play-ico"><path d="M7 4v16l13-8z"/></svg></button>
+    <button class="rbtn" id="r-next" title="Tiến một mốc" aria-label="Tiến một mốc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    <div class="nowslot" id="r-now">16:00<small id="r-pos">mốc 1/37</small></div>
+    <div class="scrub">
+      <input type="range" id="r-range" min="0" max="36" step="1" value="0" aria-label="Tua theo mốc">
+      <div class="ticks"><span>16:00</span><span>16:30</span><span>17:00</span><span>17:30</span><span>18:00</span><span>18:30</span><span>19:00</span></div>
+    </div>
+    <label class="rlabel">Tốc độ phát
+      <span class="seg2" id="r-speed"><button data-v="0.5">0,5×</button><button data-v="1" aria-pressed="true">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button></span>
+    </label>
+    <label class="rlabel">Phiên
+      <select id="r-session"></select>
+      <span><button class="filebtn" id="r-file-btn" type="button">Mở tệp phiên JSON…</button><input type="file" id="r-file" accept=".json,application/json" hidden></span>
+    </label>
+  </section>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi" id="k-ci"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18 10 12l4 4 6-8"/></svg>CI trung bình 12 hướng</div><div class="val num">—</div><div class="note"></div><div class="meter"><i style="width:0"></i></div></div>
+    <div class="kpi" id="k-sp"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M4 18a8 8 0 1 1 16 0"/></svg>Tốc độ trung bình</div><div class="val num">—</div><div class="note"></div></div>
+    <div class="kpi" id="k-valid"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Hướng có CI hợp lệ</div><div class="val num">—</div><div class="note"></div><div class="meter"><i style="width:0"></i></div></div>
+    <div class="kpi" id="k-rain"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg>Mưa</div><div class="val num">—</div><div class="note"></div></div>
+    <div class="kpi" id="k-max"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>CI cao nhất</div><div class="val num">—</div><div class="names"></div></div>
+    <div class="kpi" id="k-min"><div class="lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg>CI thấp nhất</div><div class="val num">—</div><div class="names"></div></div>
+  </section>
+
+  <section class="grid g-main">
+    <div class="card">
+      <div class="hd2"><div><h2>Diễn biến CI trong phiên</h2><p class="desc">Mỗi ô là một hướng tại một mốc; phiên lấp dần khi có frame mới. Ô xám: frame đã phát nhưng hướng đó thiếu CI. Khung đen: mốc đang xem.</p></div>
+        <div class="cilegend"><span>CI 0</span><span class="ramp"></span><span>1</span><span class="sw"></span><span>thiếu</span></div></div>
+      <div class="chart" id="c-heat"></div>
+    </div>
+    <div class="card">
+      <h2 id="t-bar">CI từng hướng tại mốc</h2>
+      <p class="desc">Thứ tự hướng cố định theo danh mục, không xếp theo giá trị. Vạch đứng là CI cùng hướng, cùng mốc của nguồn so sánh (lịch sử, hoặc phiên quan sát khác cùng loại ngày), khi có.</p>
+      <div class="chart" id="c-bar"></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:16px">
+    <div class="hd2"><div><h2>12 hướng tuyến</h2><p class="desc">Giá trị thiếu hiển thị “—” kèm lý do, không thay bằng 0. Thời tiết không có thì không suy ra là trời khô.</p></div></div>
+    <div class="dirs" id="dirs"></div>
+  </section>
+
+  <section class="grid g-3">
+    <div class="card"><h2>CI trung bình theo mốc</h2><p class="desc">Trung bình đều trên các hướng có CI hợp lệ; di chuột để xem n.</p><div class="chart sm" id="c-ci"></div></div>
+    <div class="card"><h2>Tốc độ trung bình theo mốc</h2><p class="desc">km/h, trung bình đều trên các hướng có tốc độ hợp lệ.</p><div class="chart sm" id="c-sp"></div></div>
+    <div class="card"><h2>Lượng mưa theo mốc</h2><p class="desc">mm, trung bình trên các hướng có thời tiết hợp lệ; không cộng cửa sổ chồng lấn.</p><div class="chart sm" id="c-rain"></div></div>
+  </section>
+
+  <section class="grid g-log">
+    <div class="card"><h2>Nhật ký cập nhật</h2><p class="desc">Mỗi lần tải, frame nhận, frame bị từ chối và lỗi kết nối, mới nhất ở trên. Giờ ở cột đầu là giờ máy đang xem.</p><div class="log" id="log"></div></div>
+    <div class="card prov"><h2>Nguồn và quy ước</h2>
+      <dl id="prov"></dl>
+    </div>
+  </section>
+  <p class="foot" id="foot"></p>
+  <pre id="selftest-json" hidden></pre>
+</main>
+
+<script>/*__PLOTLY__*/</script>
+<script type="application/json" id="cfg">/*__CFG__*/</script>
+<script>
+'use strict';
+// ============================================================ hằng số
+const CFG = JSON.parse(document.getElementById('cfg').textContent);
+const SLOTS = Array.from({ length: 37 }, (_, i) => { const m = 16 * 60 + 5 * i; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; });
+const TZ = 'Asia/Ho_Chi_Minh';
+const MODES = ['SYNTHETIC', 'REPLAY', 'SNAPSHOT', 'LIVE'], STATUS = ['COMPLETE', 'PARTIAL', 'NO_DATA', 'ERROR'], FSTATES = ['FRESH', 'DELAYED', 'STALE', 'UNKNOWN'];
+const MISSING = ['MISSING_CAPTURE', 'PARTIAL_CAPTURE', 'INVALID_QC', 'WEATHER_UNAVAILABLE', 'NO_SOURCE', 'UNKNOWN'];
+const MISSING_VI = { MISSING_CAPTURE: 'Không thu được', PARTIAL_CAPTURE: 'Thu thiếu một phần', INVALID_QC: 'Không qua kiểm định', WEATHER_UNAVAILABLE: 'Thiếu thời tiết', NO_SOURCE: 'Không có nguồn', UNKNOWN: 'Chưa rõ lý do' };
+const ISO_RE = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d{1,6})?\+07:00$/;
+const Q = new URLSearchParams(location.search);
+const POLL_MS = Math.round(1000 * Math.min(300, Math.max(Q.has('test') ? 0.2 : 5, Number(Q.get('poll')) || CFG.poll_seconds || 60)));
+const TIMEOUT_MS = Q.has('test') ? 300 : 8000, MAX_BACKOFF_MS = 300000;
+const API = { latest: 'api/v1/latest', status: 'api/v1/status' };
+const C = { ink: '#191919', ink2: '#5d6573', hair: '#e5e8ee', axis: '#c2c2c2', missing: '#d8dce3', ci: '#257de0', sp: '#f47230', rain: '#00b894', surf: '#ffffff' };
+const RAMP = [[0, '#eef5fe'], [0.15, '#cce3fd'], [0.3, '#9dc8f7'], [0.45, '#6aabf1'], [0.6, '#338ced'], [0.72, '#257de0'], [0.84, '#1b64be'], [1, '#0e3d7e']];
+const ICON = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></svg>',
+  rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></svg>',
+  storm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.5 4.3 4.3 0 0 0 7 14z"/><path d="m12 14-2 4h4l-2 4"/></svg>',
+  fog: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M3 13h18M5 17h14"/></svg>',
+  none: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8 16 16 8"/></svg>',
+  speed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 14l4-4"/><path d="M4 18a8 8 0 1 1 16 0"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg>',
+  play: '<path d="M7 4v16l13-8z"/>', pause: '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>',
+};
+const STATE_ICON = { LIVE: '<span class="dot"></span>', SNAPSHOT: '<span class="dot"></span>', CONNECTING: '<span class="dot"></span>',
+  DELAYED: ICON.warn, STALE: ICON.warn, OFFLINE: ICON.warn, ERROR: ICON.warn, NODATA: ICON.none,
+  REPLAY: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>' };
+const STATE_VI = { LIVE: 'LIVE', SNAPSHOT: 'SNAPSHOT', DELAYED: 'DELAYED · trễ', STALE: 'STALE · dữ liệu cũ', REPLAY: 'REPLAY · phát lại', OFFLINE: 'OFFLINE · mất kết nối',
+  ERROR: 'ERROR · lỗi nguồn', NODATA: 'NO DATA · không có dữ liệu', CONNECTING: 'ĐANG KẾT NỐI' };
+
+// ============================================================ tiện ích
+const $ = id => document.getElementById(id);
+const nfv = (v, d) => v == null ? '—' : v.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tms = s => s == null ? null : Date.parse(s);
+const hms = s => s == null ? '—' : s.slice(11, 19);
+const dmy = s => s ? `${s.slice(8, 10)}/${s.slice(5, 7)}/${s.slice(0, 4)}` : '—';
+const clock = ms => ms == null ? '—' : new Date(ms).toLocaleTimeString('vi-VN', { hour12: false });
+const plotSafe = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const stable = v => Array.isArray(v) ? `[${v.map(stable).join(',')}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',')}}` : JSON.stringify(v);
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function rampColor(v) {
+  if (v == null) return C.missing;
+  const t = Math.max(0, Math.min(1, v)); let i = 1; while (i < RAMP.length - 1 && RAMP[i][0] < t) i++;
+  const [a, ca] = RAMP[i - 1], [b, cb] = RAMP[i], f = (t - a) / (b - a || 1);
+  const p = c => [1, 3, 5].map(j => parseInt(c.slice(j, j + 2), 16)), x = p(ca), y = p(cb);
+  return '#' + x.map((u, k) => Math.round(u + (y[k] - u) * f).toString(16).padStart(2, '0')).join('');
+}
+
+// ============================================================ hợp đồng v1 (giống hop_dong.py)
+function bad(m) { throw new Error(m); }
+function isoOk(v, ten, nullable) {
+  if (v == null) { if (nullable) return null; bad(`${ten} không được null`); }
+  if (typeof v !== 'string' || !ISO_RE.test(v) || Number.isNaN(Date.parse(v))) bad(`${ten} phải là ISO 8601 có +07:00`);
+  const [, d, H, M, S] = v.match(ISO_RE); const dt = new Date(`${d}T00:00:00Z`);
+  if (dt.toISOString().slice(0, 10) !== d || +H > 23 || +M > 59 || +S > 59) bad(`${ten} không phải thời điểm hợp lệ`);
+  return Date.parse(v);
+}
+function numOk(v, ten, lo, hi) {
+  if (v == null) return null;
+  if (typeof v !== 'number' || !Number.isFinite(v)) bad(`${ten} phải là số hữu hạn hoặc null`);
+  if ((lo != null && v < lo) || (hi != null && v > hi)) bad(`${ten} = ${v} ngoài miền`);
+  return v;
+}
+function catalogFor(ids) {
+  for (const [name, cat] of Object.entries(CFG.catalogs)) { const s = new Set(cat.map(c => c.id)); if (ids.length === 12 && ids.every(i => s.has(i))) return name; }
+  return null;
+}
+function validateSnapshot(s) {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) bad('snapshot phải là object JSON');
+  if (typeof s.schema_version !== 'string' || !/^1\.\d+$/.test(s.schema_version)) bad(`schema_version không hỗ trợ: ${s.schema_version}`);
+  if (typeof s.data_version !== 'string' || !s.data_version.trim()) bad('data_version phải là chuỗi không rỗng');
+  if (!MODES.includes(s.source_mode)) bad(`source_mode lạ: ${s.source_mode}`);
+  if (s.timezone !== TZ) bad(`timezone phải là ${TZ}`);
+  const sd = s.session_date;
+  if (typeof sd !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(sd) || new Date(sd + 'T00:00:00Z').toISOString().slice(0, 10) !== sd) bad(`session_date sai: ${sd}`);
+  if (!SLOTS.includes(s.time_slot)) bad(`time_slot ngoài 16:00–19:00 bước 5 phút: ${s.time_slot}`);
+  if (s.scheduled_at !== `${sd}T${s.time_slot}:00+07:00`) bad('scheduled_at không khớp ngày và mốc');
+  const obs = isoOk(s.observed_at, 'observed_at', true), gen = isoOk(s.generated_at, 'generated_at'), pub = isoOk(s.published_at, 'published_at', true);
+  if (obs != null && obs > gen) bad('observed_at muộn hơn generated_at');
+  if (pub != null && gen > pub) bad('generated_at muộn hơn published_at');
+  if (!STATUS.includes(s.source_status)) bad(`source_status lạ: ${s.source_status}`);
+  const fr = s.freshness;
+  if (!fr || typeof fr !== 'object' || !FSTATES.includes(fr.state)) bad('freshness thiếu hoặc state lạ');
+  isoOk(fr.as_of, 'freshness.as_of');
+  if (fr.age_seconds != null && !(Number.isInteger(fr.age_seconds) && fr.age_seconds >= 0)) bad('freshness.age_seconds phải là int ≥ 0 hoặc null');
+  if (!Array.isArray(s.rows) || s.rows.length !== 12) bad(`rows phải có đúng 12 hướng (đang có ${Array.isArray(s.rows) ? s.rows.length : typeof s.rows})`);
+  const seen = new Set(); let nci = 0, nsp = 0;
+  s.rows.forEach((r, i) => {
+    const t = `rows[${i}]`;
+    if (!r || typeof r !== 'object') bad(`${t} phải là object`);
+    for (const k of ['segment_direction_id', 'road_name', 'direction_label']) if (typeof r[k] !== 'string' || !r[k].trim()) bad(`${t}.${k} phải là chuỗi không rỗng`);
+    if (seen.has(r.segment_direction_id)) bad(`trùng khóa (${sd}, ${s.time_slot}, ${r.segment_direction_id})`);
+    seen.add(r.segment_direction_id);
+    const sp = numOk(r.speed_kmh, `${t}.speed_kmh`, 0), ci = numOk(r.congestion_index, `${t}.congestion_index`, 0, 1), pr = numOk(r.precipitation_mm, `${t}.precipitation_mm`, 0);
+    if (r.weather_code != null && !(Number.isInteger(r.weather_code) && r.weather_code >= 0 && r.weather_code <= 99)) bad(`${t}.weather_code phải là mã WMO nguyên hoặc null`);
+    isoOk(r.weather_valid_at, `${t}.weather_valid_at`, true);
+    const q = r.quality_flags;
+    if (!q || ['valid_speed', 'valid_ci', 'valid_weather'].some(k => typeof q[k] !== 'boolean')) bad(`${t}.quality_flags phải có ba cờ boolean`);
+    if ((q.valid_speed && sp == null) || (q.valid_ci && ci == null)) bad(`${t}: cờ hợp lệ nhưng giá trị null`);
+    if (!q.valid_weather && (pr != null || r.weather_code != null)) bad(`${t}: valid_weather = false thì mưa và mã thời tiết phải null`);
+    if (r.missing_reason != null && (typeof r.missing_reason !== 'string' || r.missing_reason.split(';').some(c => !MISSING.includes(c)))) bad(`${t}.missing_reason lạ`);
+    nci += q.valid_ci; nsp += q.valid_speed;
+  });
+  if (!catalogFor([...seen])) bad('tập 12 ID không khớp danh mục được cấp (DEMO hoặc main12)');
+  if (s.source_status === 'COMPLETE' && (nci < 12 || nsp < 12)) bad('COMPLETE nhưng chưa đủ 12 hướng có CI và tốc độ hợp lệ');
+  if (s.source_status === 'NO_DATA' && (nci || nsp)) bad('NO_DATA nhưng vẫn có traffic hợp lệ');
+  if (s.source_status === 'PARTIAL' && !(Math.max(nci, nsp) > 0 && Math.min(nci, nsp) < 12)) bad('PARTIAL phải có một phần traffic hợp lệ');
+  return s;
+}
+function validateSession(p) {
+  if (!p || typeof p !== 'object' || !Array.isArray(p.frames)) bad('phiên phải có frames');
+  if (p.timezone !== TZ || !MODES.includes(p.source_mode)) bad('phiên sai timezone hoặc source_mode');
+  if (p.frames.length !== 37 || p.frames.some((f, i) => !f || f.time_slot !== SLOTS[i])) bad('phiên phải có đủ 37 frame 16:00 → 19:00 đúng thứ tự');
+  const vs = new Set();
+  p.frames.forEach(f => {
+    validateSnapshot(f);
+    if (f.session_date !== p.session_date || f.source_mode !== p.source_mode) bad(`frame ${f.time_slot} khác ngày hoặc nguồn của phiên`);
+    if (vs.has(f.data_version)) bad(`trùng data_version ${f.data_version}`); vs.add(f.data_version);
+  });
+  return p;
+}
+
+// ============================================================ chỉ số từ một frame
+function metrics(f) {
+  if (!f) return null;
+  const ci = f.rows.filter(r => r.quality_flags.valid_ci && r.congestion_index != null);
+  const sp = f.rows.filter(r => r.quality_flags.valid_speed && r.speed_kmh != null);
+  const w = f.rows.filter(r => r.quality_flags.valid_weather && r.precipitation_mm != null);
+  const vals = ci.map(r => r.congestion_index);
+  const mx = vals.length ? Math.max(...vals) : null, mn = vals.length ? Math.min(...vals) : null;
+  return {
+    nci: ci.length, nsp: sp.length, nw: w.length, n: f.rows.length,
+    ci: mean(vals), sp: mean(sp.map(r => r.speed_kmh)), rain: mean(w.map(r => r.precipitation_mm)),
+    nrain: w.filter(r => r.precipitation_mm > 0).length,
+    max: mx, min: mn, maxIds: ci.filter(r => r.congestion_index === mx), minIds: ci.filter(r => r.congestion_index === mn),
+  };
+}
+const dayType = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6 ? 'weekend' : 'weekday'; };
+const isObs = o => !!o && o.source_mode !== 'SYNTHETIC' && o.source_origin === 'observed';
+function histFor(f, id) {
+  if (!f) return null;
+  const h = CFG.historical;
+  if (h && h.source_mode === f.source_mode) // baseline giả chỉ so với dữ liệu giả
+    return h.rows.find(r => r.segment_direction_id === id && r.time_slot === f.time_slot && r.day_type === dayType(f.session_date)) || null;
+  if (!isObs(f)) return null;
+  // dữ liệu quan sát: so với các phiên quan sát khác đã nạp, cùng loại ngày, cùng mốc, cùng hướng
+  const j = SLOTS.indexOf(f.time_slot), dt = dayType(f.session_date), vals = [], dates = [];
+  for (const s of S.rep.sessions) {
+    if (!isObs(s) || s.session_date === f.session_date || dayType(s.session_date) !== dt || dates.includes(s.session_date)) continue;
+    const r = s.frames[j] && s.frames[j].rows.find(x => x.segment_direction_id === id);
+    if (r && r.quality_flags.valid_ci && r.congestion_index != null) { vals.push(r.congestion_index); dates.push(s.session_date); }
+  }
+  return vals.length ? { mean_ci: mean(vals), n: vals.length, day_type: dt, dates: dates.sort(), kind: 'sessions' } : null;
+}
+const dm = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+const histDesc = h => h.kind === 'sessions' ? `phiên quan sát ${h.dates.map(dm).join(', ')}` : h.day_type === 'weekday' ? 'ngày thường' : 'cuối tuần';
+function freshness(f, nowMs) {
+  const obs = tms(f && f.observed_at);
+  if (obs == null) return { state: 'UNKNOWN', age: null, skew: false };
+  const age = Math.floor((nowMs - obs) / 1000);
+  if (age < 0) return { state: 'UNKNOWN', age, skew: true };
+  return { state: age <= 360 ? 'FRESH' : age <= 600 ? 'DELAYED' : 'STALE', age, skew: false };
+}
+
+// ============================================================ state
+const S = {
+  mode: 'monitor', conn: 'idle', lastError: null, lastSuccessAt: null, lastAttemptAt: null, etag: null,
+  seq: 0, appliedSeq: 0, inflight: null, timer: null, errCount: 0, nextPollAt: null, simRate: 1, hasProvider: location.protocol !== 'file:',
+  clockAnchor: null, // {sim, real}
+  mon: { frames: new Map(), current: null, versions: new Map(), date: null },
+  rep: { sessions: [], si: 0, idx: 0, playing: false, speed: 1, timer: null, armed: 0 },
+  log: [], logSeq: 0,
+};
+const now = () => Date.now();
+function simNow() {
+  if (S.mode === 'replay') { const f = curFrame(); return f ? tms(f.freshness.as_of) : now(); }
+  const f = S.mon.current;
+  if (f && f.source_mode !== 'LIVE' && S.clockAnchor) return S.clockAnchor.sim + (now() - S.clockAnchor.real) * S.simRate;
+  return now();
+}
+function addLog(kind, text, ver) {
+  S.log.unshift({ t: now(), kind, text, ver: ver || '', id: ++S.logSeq });
+  if (S.log.length > 200) S.log.length = 200;
+}
+
+// nạp một snapshot ở chế độ theo dõi. Trả 'applied' | 'same' | 'rejected'
+function ingest(obj) {
+  let f;
+  try { f = validateSnapshot(obj); } catch (e) { addLog('rej', `Từ chối frame: ${e.message}`, obj && obj.data_version); return { kind: 'rejected', msg: e.message }; }
+  const j = stable(f), v = f.data_version, cur = S.mon.current;
+  if (S.mon.versions.has(v)) {
+    if (S.mon.versions.get(v) === j) return { kind: 'same' };
+    addLog('rej', 'Từ chối: cùng data_version nhưng nội dung khác', v); return { kind: 'rejected', msg: 'cùng version khác nội dung' };
+  }
+  if (cur) {
+    if (f.session_date < cur.session_date) { addLog('rej', `Từ chối: phiên ${dmy(f.session_date)} cũ hơn phiên đang xem`, v); return { kind: 'rejected', msg: 'phiên cũ hơn' }; }
+    if (f.session_date === cur.session_date) {
+      const a = SLOTS.indexOf(f.time_slot), b = SLOTS.indexOf(cur.time_slot);
+      if (a < b) { addLog('rej', `Từ chối: mốc ${f.time_slot} lùi so với ${cur.time_slot}`, v); return { kind: 'rejected', msg: 'mốc lùi' }; }
+      if (a === b && !(tms(f.published_at) > tms(cur.published_at))) { addLog('rej', `Từ chối: bản sửa mốc ${f.time_slot} phải có published_at muộn hơn`, v); return { kind: 'rejected', msg: 'bản sửa không mới hơn' }; }
+      if (a === b) addLog('info', `Bản sửa cùng mốc ${f.time_slot}: thay nguyên frame`, v);
+    }
+    if (f.session_date > cur.session_date) { S.mon.frames = new Map(); addLog('info', `Sang phiên mới ${dmy(f.session_date)}`, v); }
+  }
+  S.mon.frames.set(f.time_slot, f); S.mon.versions.set(v, j); S.mon.current = f; S.mon.date = f.session_date;
+  S.clockAnchor = { sim: tms(f.freshness.as_of), real: now() };
+  const m = metrics(f);
+  addLog('ok', `Nhận ${f.session_date} ${f.time_slot} · ${f.source_status} · CI hợp lệ ${m.nci}/12`, v);
+  return { kind: 'applied' };
+}
+
+// ============================================================ poll
+function schedule() {
+  clearTimeout(S.timer); S.timer = null;
+  if (S.mode !== 'monitor' || !S.hasProvider) { S.nextPollAt = null; return; }
+  let d = POLL_MS;
+  if (S.errCount) d = Math.min(POLL_MS * 2 ** S.errCount, MAX_BACKOFF_MS);
+  if (S.retryAfterMs) { d = Math.max(d, S.retryAfterMs); S.retryAfterMs = 0; }
+  S.nextPollAt = now() + d; S.timer = setTimeout(() => pollOnce(false), d);
+}
+function fail(kind, msg) {
+  S.conn = kind; S.lastError = msg; S.errCount = Math.min(S.errCount + 1, 12);
+  addLog('err', msg);
+}
+async function pollOnce(manual) {
+  if (S.mode !== 'monitor' || !S.hasProvider) return 'skip';
+  if (S.inflight) return 'busy'; // không chồng request
+  clearTimeout(S.timer); S.timer = null;
+  const seq = ++S.seq, ac = new AbortController(); S.inflight = ac; S.lastAttemptAt = now(); render();
+  const to = setTimeout(() => ac.abort(), TIMEOUT_MS);
+  let out = 'ok';
+  try {
+    const res = await fetch(API.latest, { cache: 'no-store', headers: S.etag ? { 'If-None-Match': S.etag } : {}, signal: ac.signal });
+    if (S.mode !== 'monitor' || seq < S.appliedSeq) { addLog('info', 'Bỏ phản hồi đến muộn sau khi đổi chế độ'); out = 'dropped'; }
+    else if (res.status === 304) { S.conn = 'ok'; S.errCount = 0; S.lastSuccessAt = now(); S.lastError = null; S.appliedSeq = seq; addLog('same', '304 · không có frame mới', S.mon.current && S.mon.current.data_version); out = '304'; }
+    else if (res.status === 200) {
+      const txt = await res.text(); let obj;
+      try { obj = JSON.parse(txt); } catch (e) { fail('error', 'JSON sai định dạng: giữ frame tốt gần nhất'); out = 'badjson'; }
+      if (obj !== undefined) {
+        const r = ingest(obj);
+        S.appliedSeq = seq;
+        if (r.kind === 'rejected') { S.conn = 'error'; S.lastError = `Frame bị từ chối: ${r.msg}`; S.errCount = 0; out = 'rejected'; }
+        else { S.conn = 'ok'; S.errCount = 0; S.lastSuccessAt = now(); S.lastError = null; S.etag = res.headers.get('ETag') || null; out = r.kind; if (r.kind === 'same') addLog('same', 'Cùng version, cùng nội dung · bỏ qua', obj.data_version); }
+      }
+    } else if (res.status === 404) { fail('error', 'HTTP 404 · provider chưa có phiên'); out = '404'; }
+    else {
+      const ra = Number(res.headers.get('Retry-After')); if (res.status === 429 && ra > 0) S.retryAfterMs = Math.min(ra * 1000, MAX_BACKOFF_MS);
+      fail('error', `HTTP ${res.status} · thử lại có giãn cách`); out = String(res.status);
+    }
+  } catch (e) {
+    if (S.mode !== 'monitor') out = 'dropped';
+    else if (ac.signal.aborted) { fail('error', `Hết thời gian chờ ${TIMEOUT_MS / 1000} s · giữ frame tốt gần nhất`); out = 'timeout'; }
+    else { fail('offline', navigator.onLine === false ? 'Mất kết nối Internet · giữ frame tốt gần nhất' : 'Không kết nối được provider · giữ frame tốt gần nhất'); out = 'offline'; }
+  } finally {
+    clearTimeout(to); if (S.inflight === ac) S.inflight = null;
+    if (S.mode === 'monitor') schedule();
+    render();
+  }
+  return out;
+}
+async function loadStatus() {
+  try {
+    const r = await fetch(API.status, { cache: 'no-store' }); if (!r.ok) return;
+    const s = await r.json(), k = Number(s.sim_clock_rate);
+    if (s.source_mode === 'SYNTHETIC' && Number.isFinite(k) && k > 0 && k <= 3600) S.simRate = k;
+  } catch (e) { /* trạng thái là tùy chọn */ }
+}
+
+// ============================================================ replay
+const BASE_MS = 1200;
+function repSession() { return S.rep.sessions[S.rep.si] || null; }
+function repSet(i) { S.rep.idx = Math.max(0, Math.min(36, i)); render(); }
+function repDisarm() { if (S.rep.timer) { clearTimeout(S.rep.timer); S.rep.timer = null; S.rep.armed--; } }
+function repPause() { S.rep.playing = false; repDisarm(); renderReplayCtl(); }
+function repTick() {
+  repDisarm();
+  if (!S.rep.playing || S.mode !== 'replay') return;
+  S.rep.armed++;
+  S.rep.timer = setTimeout(() => {
+    S.rep.timer = null; S.rep.armed--;
+    if (!S.rep.playing) return;
+    if (S.rep.idx >= 36) { repPause(); return; }
+    repSet(S.rep.idx + 1);
+    if (S.rep.idx >= 36) repPause(); else repTick();
+  }, BASE_MS / S.rep.speed);
+}
+function repPlay() { if (!repSession()) return; if (S.rep.idx >= 36) S.rep.idx = 0; if (S.rep.playing && S.rep.timer) return; S.rep.playing = true; repTick(); render(); }
+function repSpeed(v) { S.rep.speed = v; if (S.rep.playing) repTick(); renderReplayCtl(); }
+function repReset() { repPause(); repSet(0); }
+function setMode(m) {
+  if (m === S.mode) return;
+  if (m === 'monitor' && !S.hasProvider) return;
+  S.mode = m;
+  if (m === 'replay') { if (S.inflight) S.inflight.abort(); clearTimeout(S.timer); S.timer = null; S.nextPollAt = null; addLog('info', 'Chuyển sang phát lại · dừng poll'); }
+  else { repPause(); addLog('info', 'Chuyển sang theo dõi · poll lại ngay'); pollOnce(true); }
+  render();
+}
+
+// ============================================================ dựng giao diện
+function curFrame() {
+  if (S.mode === 'replay') { const p = repSession(); return p ? p.frames[S.rep.idx] : null; }
+  return S.mon.current;
+}
+function curFrames() {
+  if (S.mode === 'replay') { const p = repSession(); return p ? new Map(p.frames.slice(0, S.rep.idx + 1).map(f => [f.time_slot, f])) : new Map(); }
+  return S.mon.frames;
+}
+function catalogOf(f) { const name = f ? catalogFor(f.rows.map(r => r.segment_direction_id)) : null; return name ? CFG.catalogs[name] : CFG.catalogs.DEMO; }
+
+function displayState(f) {
+  if (S.mode === 'replay') return 'REPLAY';
+  if (!S.hasProvider) return 'OFFLINE';
+  if (S.conn === 'offline') return 'OFFLINE';
+  if (!f) return S.conn === 'error' ? 'ERROR' : 'CONNECTING';
+  if (S.conn === 'error') return 'ERROR';
+  if (f.source_status === 'NO_DATA') return 'NODATA';
+  if (f.source_status === 'ERROR') return 'ERROR';
+  const fr = freshness(f, simNow());
+  if (fr.state === 'STALE') return 'STALE';
+  if (fr.state === 'DELAYED') return 'DELAYED';
+  if (f.source_mode === 'LIVE' && fr.state === 'FRESH' && f.published_at && S.conn === 'ok') return 'LIVE';
+  return 'SNAPSHOT';
+}
+
+function renderStatus() {
+  const f = curFrame(), st = displayState(f);
+  const pill = $('state'); pill.className = `state st-${st}`; pill.innerHTML = STATE_ICON[st]; pill.appendChild(el('span', null, STATE_VI[st]));
+  const src = f || repSession();
+  const badge = !src ? null : src.source_mode === 'SYNTHETIC' ? ['synth', S.mode === 'replay' ? 'SYNTHETIC DEMO · phát lại dữ liệu mô phỏng' : 'SYNTHETIC DEMO · simulated stream']
+    : isObs(src) ? ['synth obs', `DỮ LIỆU QUAN SÁT · phát lại phiên ${dmy(src.session_date)} · không phải LIVE`] : null;
+  $('synth').hidden = !badge;
+  if (badge) { $('synth').className = badge[0]; $('synth-txt').textContent = badge[1]; }
+  $('m-date').textContent = f ? dmy(f.session_date) : '—';
+  $('m-slot').textContent = f ? f.time_slot : '—';
+  $('m-obs').textContent = f ? hms(f.observed_at) : '—';
+  $('m-pub').textContent = f ? (f.published_at ? hms(f.published_at) : 'chưa rõ') : '—';
+  const age = $('m-age'); age.textContent = '';
+  if (f) {
+    const fr = freshness(f, simNow());
+    age.appendChild(document.createTextNode(fr.age == null ? 'chưa rõ' : fr.skew ? 'lệch đồng hồ' : fmtAge(fr.age)));
+    age.appendChild(el('span', `fresh-chip fc-${fr.skew ? 'SKEW' : fr.state}`, fr.skew ? 'SKEW' : fr.state));
+  } else age.textContent = '—';
+  $('m-last').textContent = S.mode === 'replay' ? 'ngoại tuyến' : clock(S.lastSuccessAt);
+  const synRep = S.mode === 'replay' && !(f && isObs(f));
+  $('m-next-k').textContent = S.mode !== 'replay' ? 'Lần kiểm tra tới' : synRep ? 'Đồng hồ mô phỏng' : 'Giờ xuất dữ liệu';
+  if (S.mode === 'replay') $('m-next').textContent = !f ? '—' : synRep ? hms(f.freshness.as_of) : `${dm(f.generated_at)} ${hms(f.generated_at)}`;
+  else if (S.inflight) $('m-next').textContent = 'đang tải…';
+  else $('m-next').textContent = S.nextPollAt ? `${Math.max(0, Math.ceil((S.nextPollAt - now()) / 1000))} s` : '—';
+  const al = $('alert');
+  const msg = S.mode === 'monitor' && !S.hasProvider ? 'Trang đang mở trực tiếp từ tệp, không có provider. Chế độ Phát lại vẫn chạy đầy đủ khi không có mạng.'
+    : S.mode === 'monitor' && S.lastError ? `${S.lastError}${S.mon.current ? ` · đang giữ frame ${S.mon.current.time_slot} (${S.mon.current.data_version})` : ''}` : '';
+  al.hidden = !msg; $('alert-txt').textContent = msg;
+  const rb = $('refresh'); rb.disabled = S.mode !== 'monitor' || !S.hasProvider || !!S.inflight;
+  rb.querySelector('svg').classList.toggle('spin', !!S.inflight);
+  $('mode-mon').setAttribute('aria-pressed', S.mode === 'monitor'); $('mode-rep').setAttribute('aria-pressed', S.mode === 'replay');
+  $('mode-mon').disabled = !S.hasProvider;
+}
+const fmtAge = s => s < 90 ? `${s} s` : s < 3600 ? `${Math.floor(s / 60)} phút ${s % 60} s` : `${Math.floor(s / 3600)} giờ ${Math.floor(s % 3600 / 60)} phút`;
+
+function setKpi(id, val, unit, note, extra) {
+  const k = $(id), v = k.querySelector('.val'), before = k.dataset.sig, sig = `${val}|${note}|${extra || ''}`;
+  v.textContent = val; if (unit && val !== '—') v.appendChild(el('small', null, unit));
+  const n = k.querySelector('.note') || k.querySelector('.names'); if (n) n.textContent = note;
+  if (before !== undefined && before !== sig) { k.classList.remove('flash'); void k.offsetWidth; k.classList.add('flash'); }
+  k.dataset.sig = sig;
+}
+const labelOf = r => `${r.road_name} · ${r.direction_label}`;
+// nhãn hiển thị lấy từ danh mục (đường · A → B); hai hướng trùng nhãn thì thêm mã ngắn của ID
+function catLabels(cat) {
+  const l = cat.map(c => `${c.road_name} · ${c.direction_label}`);
+  return l.map((x, i) => l.indexOf(x) !== l.lastIndexOf(x) ? `${x} · #${cat[i].id.slice(2, 6)}` : x);
+}
+function renderKpis(f, prev, cat) {
+  const lm = new Map(cat.map((c, i) => [c.id, catLabels(cat)[i]]));
+  const m = metrics(f), p = metrics(prev);
+  if (!m) { ['k-ci', 'k-sp', 'k-valid', 'k-rain', 'k-max', 'k-min'].forEach(id => setKpi(id, '—', '', '')); return; }
+  const dci = m.ci != null && p && p.ci != null ? m.ci - p.ci : null;
+  setKpi('k-ci', nfv(m.ci, 3), '', `${m.nci}/12 hướng hợp lệ${dci != null ? ` · ${dci > 0 ? '▲' : dci < 0 ? '▼' : '='} ${nfv(Math.abs(dci), 3)} so với mốc trước` : ''}`);
+  $('k-ci').querySelector('.meter i').style.width = `${(m.ci || 0) * 100}%`;
+  setKpi('k-sp', nfv(m.sp, 1), 'km/h', `${m.nsp}/12 hướng có tốc độ hợp lệ`);
+  setKpi('k-valid', `${m.nci}/12`, '', m.nci === 12 ? 'Đủ 12 hướng' : `Thiếu ${12 - m.nci} hướng · ${f.source_status}`);
+  const kv = $('k-valid').querySelector('.meter i'); kv.style.width = `${m.nci / 12 * 100}%`; kv.style.background = m.nci === 12 ? 'var(--r450)' : 'var(--warn)';
+  setKpi('k-rain', m.nw ? (m.nrain ? `${m.nrain}/${m.nw}` : 'Không mưa') : '—', m.nw && m.nrain ? 'hướng có mưa' : '',
+    m.nw ? `TB ${nfv(m.rain, 1)} mm · thời tiết hợp lệ ${m.nw}/12` : 'Không có thời tiết hợp lệ');
+  const names = a => a.length ? a.map(r => lm.get(r.segment_direction_id) || labelOf(r)).join(' · ') + (a.length > 1 ? ` (${a.length} đồng hạng)` : '') : 'Không có CI hợp lệ';
+  setKpi('k-max', nfv(m.max, 2), '', names(m.maxIds)); setKpi('k-min', nfv(m.min, 2), '', names(m.minIds));
+}
+
+const WMO = c => c == null ? ['none', 'Không có'] : c === 0 ? ['sun', 'Trời quang'] : c <= 3 ? ['cloud', c === 3 ? 'Nhiều mây' : 'Ít mây'] : c <= 48 ? ['fog', 'Sương mù']
+  : c <= 57 ? ['rain', 'Mưa phùn'] : c <= 67 ? ['rain', c >= 65 ? 'Mưa to' : c >= 63 ? 'Mưa vừa' : 'Mưa nhẹ'] : c <= 77 ? ['cloud', 'Tuyết'] : c <= 82 ? ['rain', 'Mưa rào'] : ['storm', 'Dông'];
+function buildDirs(cat) {
+  const box = $('dirs'); if (box.dataset.cat === cat.map(c => c.id).join()) return; box.dataset.cat = cat.map(c => c.id).join();
+  box.textContent = '';
+  for (const c of cat) {
+    const d = el('div', 'dir'); d.dataset.id = c.id;
+    const hd = el('div', 'hd'); hd.append(el('span', 'rn', c.road_name), el('span', 'dl', c.direction_label));
+    const ci = el('div', 'ci'); const b = el('b', 'num', '—'); const bar = el('div', 'bar'); bar.appendChild(el('i')); ci.append(b, bar);
+    const row = el('div', 'row'); const sp = el('span'); sp.innerHTML = ICON.speed; sp.appendChild(el('span', 'num', '—'));
+    const wx = el('span'); wx.innerHTML = ICON.none; wx.appendChild(el('span', null, '—')); row.append(sp, wx);
+    d.append(hd, el('div', 'id mono', c.id), ci, row, el('div', 'hist', ''), el('div', 'chipbox'));
+    box.appendChild(d);
+  }
+}
+function renderDirs(f, cat) {
+  buildDirs(cat);
+  const by = new Map((f ? f.rows : []).map(r => [r.segment_direction_id, r]));
+  for (const d of $('dirs').children) {
+    const r = by.get(d.dataset.id), q = r ? r.quality_flags : {};
+    const ci = r && q.valid_ci ? r.congestion_index : null, sp = r && q.valid_speed ? r.speed_kmh : null;
+    if (r) d.querySelector('.rn').textContent = r.road_name; // hướng giữ nhãn danh mục; nhãn gốc của nguồn (có thể là tọa độ) để ở tooltip
+    d.title = r && r.direction_label !== d.querySelector('.dl').textContent ? `${r.road_name} · ${r.direction_label}` : '';
+    d.querySelector('.ci b').textContent = nfv(ci, 2);
+    const bar = d.querySelector('.ci .bar'); bar.classList.toggle('miss', ci == null);
+    const i = bar.querySelector('i'); i.style.width = ci == null ? '0' : `${Math.max(2, ci * 100)}%`; i.style.background = rampColor(ci);
+    d.style.setProperty('--stripe', ci == null ? 'var(--missing)' : rampColor(ci));
+    const [sp1, wx] = d.querySelectorAll('.row > span');
+    sp1.querySelector('.num').textContent = sp == null ? '—' : `${nfv(sp, 1)} km/h`;
+    const wv = r && q.valid_weather, [ic, lab] = WMO(wv ? r.weather_code : null);
+    wx.innerHTML = ICON[ic]; wx.appendChild(el('span', null, wv ? `${lab}${r.precipitation_mm != null ? ` · ${nfv(r.precipitation_mm, 1)} mm` : ''}` : 'Thời tiết: —'));
+    const hs = d.querySelector('.hist'), h = histFor(f, d.dataset.id);
+    if (!f) hs.textContent = '';
+    else if (!h || h.n <= 0 || h.mean_ci == null) hs.textContent = isObs(f) ? 'Cùng mốc phiên quan sát khác: chưa có (nạp thêm phiên)' : 'Lịch sử cùng mốc: chưa có dữ liệu';
+    else {
+      const dl = ci == null ? null : ci - h.mean_ci, pc = dl != null && h.mean_ci > 0 ? 100 * dl / h.mean_ci : null;
+      hs.textContent = `${h.kind === 'sessions' ? 'Cùng mốc' : 'Lịch sử'} ${histDesc(h)} (n = ${h.n}): ${h.kind === 'sessions' && h.n === 1 ? 'CI' : 'TB'} ${nfv(h.mean_ci, 2)} · Δ ${dl == null ? '—' : (dl > 0 ? '+' : '') + nfv(dl, 2)}${pc == null ? '' : ` (${pc > 0 ? '+' : ''}${nfv(pc, 0)}%)`}`;
+    }
+    const box = d.querySelector('.chipbox'); box.textContent = '';
+    if (r && r.missing_reason) for (const code of r.missing_reason.split(';')) {
+      const c = el('span', `miss-chip${code === 'WEATHER_UNAVAILABLE' ? ' w' : ''}`); c.innerHTML = ICON.warn; c.appendChild(el('span', null, `${MISSING_VI[code] || code} · ${code}`)); box.appendChild(c);
+    }
+  }
+}
+
+const LAYOUT = (extra) => Object.assign({
+  margin: { l: 44, r: 12, t: 6, b: 34 }, paper_bgcolor: C.surf, plot_bgcolor: C.surf, uirevision: 'keep',
+  font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', size: 12, color: C.ink2 }, separators: ',.',
+  hoverlabel: { bgcolor: '#fff', bordercolor: C.hair, font: { color: C.ink, size: 12 } }, showlegend: false,
+}, extra);
+const PCFG = { displayModeBar: false, responsive: true };
+const TICK_SLOTS = ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00'];
+function renderCharts(f, frames, cat) {
+  const lab = catLabels(cat).map(plotSafe);
+  const idx = new Map(cat.map((c, i) => [c.id, i]));
+  // heatmap
+  const z = cat.map(() => SLOTS.map(() => null)), zm = cat.map(() => SLOTS.map(() => null)), tx = cat.map(() => SLOTS.map(() => ''));
+  for (const [slot, fr] of frames) {
+    const j = SLOTS.indexOf(slot);
+    for (const r of fr.rows) {
+      const i = idx.get(r.segment_direction_id); if (i == null) continue;
+      if (r.quality_flags.valid_ci && r.congestion_index != null) z[i][j] = r.congestion_index;
+      else { zm[i][j] = 1; tx[i][j] = plotSafe(r.missing_reason ? r.missing_reason.split(';').map(c => MISSING_VI[c] || c).join(', ') : 'thiếu'); }
+    }
+  }
+  const rev = a => a.slice().reverse();
+  const cur = f ? SLOTS.indexOf(f.time_slot) : -1;
+  Plotly.react('c-heat', [
+    { type: 'heatmap', x: SLOTS, y: rev(lab), z: rev(z), zmin: 0, zmax: 1, colorscale: RAMP, showscale: false, xgap: 2, ygap: 2,
+      hovertemplate: '%{y}<br>%{x} · CI %{z:.2f}<extra></extra>', hoverongaps: false },
+    { type: 'heatmap', x: SLOTS, y: rev(lab), z: rev(zm), text: rev(tx), zmin: 0, zmax: 1, colorscale: [[0, C.missing], [1, C.missing]], showscale: false, xgap: 2, ygap: 2,
+      hovertemplate: '%{y}<br>%{x} · thiếu CI: %{text}<extra></extra>', hoverongaps: false },
+  ], LAYOUT({ margin: { l: 210, r: 8, t: 6, b: 34 },
+    xaxis: { type: 'category', categoryorder: 'array', categoryarray: SLOTS, range: [-0.5, 36.5], tickvals: TICK_SLOTS, showgrid: false, ticks: '', fixedrange: true },
+    yaxis: { type: 'category', showgrid: false, ticks: '', fixedrange: true, automargin: true },
+    shapes: cur < 0 ? [] : [{ type: 'rect', xref: 'x', yref: 'paper', x0: cur - 0.5, x1: cur + 0.5, y0: -0.01, y1: 1.01, line: { color: C.ink, width: 2 }, fillcolor: 'rgba(0,0,0,0)' }] }), PCFG);
+  // bar tại mốc
+  const by = new Map((f ? f.rows : []).map(r => [r.segment_direction_id, r]));
+  const ci = cat.map(c => { const r = by.get(c.id); return r && r.quality_flags.valid_ci ? r.congestion_index : null; });
+  const hist = cat.map(c => { const h = histFor(f, c.id); return h && h.n > 0 && h.mean_ci != null ? h : null; });
+  const miss = cat.map((c, i) => ci[i] == null && f ? 0 : null);
+  $('t-bar').textContent = f ? `CI từng hướng tại mốc ${f.time_slot}` : 'CI từng hướng tại mốc';
+  Plotly.react('c-bar', [
+    { type: 'bar', orientation: 'h', y: rev(lab), x: rev(ci), marker: { color: rev(ci.map(rampColor)) }, text: rev(ci.map(v => v == null ? '' : nfv(v, 2))), textposition: 'outside', cliponaxis: false,
+      textfont: { color: C.ink, size: 11.5 }, hovertemplate: '%{y}<br>CI %{x:.2f}<extra></extra>', name: 'CI' },
+    { type: 'scatter', mode: 'text', y: rev(lab), x: rev(miss), text: rev(miss.map(v => v == null ? '' : '— thiếu')), textposition: 'middle right', textfont: { color: C.ink2, size: 11.5 }, hoverinfo: 'skip' },
+    { type: 'scatter', mode: 'markers', y: rev(lab), x: rev(hist.map(h => h ? h.mean_ci : null)), marker: { symbol: 'line-ns', size: 16, line: { width: 2.5, color: C.ink } },
+      customdata: rev(hist.map(h => h ? [h.n, plotSafe(histDesc(h))] : [null, ''])), hovertemplate: '%{y}<br>Cùng mốc, %{customdata[1]}: CI TB %{x:.2f} (n = %{customdata[0]})<extra></extra>' },
+  ], LAYOUT({ margin: { l: 210, r: 34, t: 6, b: 34 }, bargap: 0.28, barcornerradius: 4,
+    xaxis: { range: [0, 1], gridcolor: C.hair, zeroline: true, zerolinecolor: C.axis, tickformat: '.1f', fixedrange: true, title: { text: 'CI', font: { size: 11.5 } } },
+    yaxis: { type: 'category', showgrid: false, fixedrange: true, automargin: true } }), PCFG);
+  // diễn biến theo mốc
+  const xs = [], yci = [], ysp = [], yr = [], nci = [], nsp = [], nw = [];
+  for (const s of SLOTS) { const fr = frames.get(s); if (!fr) continue; const m = metrics(fr); xs.push(s); yci.push(m.ci); ysp.push(m.sp); yr.push(m.rain); nci.push(m.nci); nsp.push(m.nsp); nw.push(m.nw); }
+  const ax = { type: 'category', categoryorder: 'array', categoryarray: SLOTS, range: [-0.5, 36.5], tickvals: TICK_SLOTS, showgrid: false, fixedrange: true, linecolor: C.axis };
+  const curMark = (ys) => f && frames.get(f.time_slot) ? [{ type: 'scatter', mode: 'markers', x: [f.time_slot], y: [ys[xs.indexOf(f.time_slot)]], marker: { size: 12, color: 'rgba(0,0,0,0)', line: { width: 2, color: C.ink } }, hoverinfo: 'skip' }] : [];
+  Plotly.react('c-ci', [{ type: 'scatter', mode: 'lines+markers', x: xs, y: yci, customdata: nci, line: { color: C.ci, width: 2 }, marker: { size: 6, color: C.ci }, connectgaps: false,
+    hovertemplate: '%{x} · CI TB %{y:.3f} (n = %{customdata}/12)<extra></extra>' }, ...curMark(yci)],
+    LAYOUT({ xaxis: ax, yaxis: { gridcolor: C.hair, rangemode: 'tozero', tickformat: '.2f', fixedrange: true } }), PCFG);
+  Plotly.react('c-sp', [{ type: 'scatter', mode: 'lines+markers', x: xs, y: ysp, customdata: nsp, line: { color: C.sp, width: 2 }, marker: { size: 6, color: C.sp }, connectgaps: false,
+    hovertemplate: '%{x} · %{y:.1f} km/h (n = %{customdata}/12)<extra></extra>' }, ...curMark(ysp)],
+    LAYOUT({ xaxis: ax, yaxis: { gridcolor: C.hair, rangemode: 'tozero', fixedrange: true } }), PCFG);
+  Plotly.react('c-rain', [{ type: 'bar', x: xs, y: yr, customdata: nw, marker: { color: C.rain }, hovertemplate: '%{x} · %{y:.1f} mm (n = %{customdata}/12)<extra></extra>' }],
+    LAYOUT({ xaxis: ax, yaxis: { gridcolor: C.hair, rangemode: 'tozero', fixedrange: true }, bargap: 0.25, barcornerradius: 3 }), PCFG);
+}
+
+function renderLog() {
+  const box = $('log'); box.textContent = '';
+  if (!S.log.length) { box.appendChild(el('p', 'empty-note', 'Chưa có sự kiện.')); return; }
+  const t = el('table'), hd = el('tr'); ['Giờ máy', 'Loại', 'Nội dung', 'data_version'].forEach(h => hd.appendChild(el('th', null, h)));
+  t.appendChild(hd);
+  const KIND = { ok: ['t-ok', 'NHẬN'], same: ['t-same', 'GIỮ'], rej: ['t-rej', 'TỪ CHỐI'], err: ['t-err', 'LỖI'], info: ['t-info', 'GHI CHÚ'] };
+  for (const e of S.log.slice(0, 80)) {
+    const tr = el('tr'), k = KIND[e.kind];
+    tr.append(el('td', 'num', clock(e.t))); const td = el('td'); td.appendChild(el('span', `tag ${k[0]}`, k[1])); tr.append(td, el('td', null, e.text), el('td', 'mono', e.ver));
+    t.appendChild(tr);
+  }
+  box.appendChild(t);
+}
+function renderProv(f) {
+  const dl = $('prov'); dl.textContent = '';
+  const p = repSession();
+  const items = [
+    ['Chế độ', S.mode === 'replay' ? 'Phát lại ngoại tuyến (dữ liệu nhúng hoặc tệp đã kiểm)' : S.hasProvider ? `Theo dõi qua provider cùng origin · poll ${POLL_MS / 1000} s, timeout ${TIMEOUT_MS / 1000} s, giãn cách tối đa 5 phút` : 'Không có provider'],
+    ['Nguồn dữ liệu', !f ? '—' : f.source_mode === 'SYNTHETIC' ? 'SYNTHETIC · dữ liệu mô phỏng từ gói fixture, không phải quan sát giao thông thật'
+      : isObs(f) ? `${f.source_mode} · dữ liệu quan sát thật, phát lại sau phiên (không phải LIVE) · phạm vi ${f.data_scope || '—'} · research_eligible = ${f.research_eligible === false ? 'false (không dùng cho nghiên cứu/ML)' : String(f.research_eligible)}` : f.source_mode],
+    ...(p && p.provenance && S.mode === 'replay' ? [['Truy xuất nguồn', `run ${p.provenance.run_id || '—'} · commit ${String(p.provenance.commit || '—').slice(0, 7)} · registry ${p.provenance.registry || '—'} · csv sha256 ${String(p.provenance.csv_sha256 || '—').slice(0, 12)}…`]] : []),
+    ['Trạng thái frame', f ? `${f.source_status} · data_version ${f.data_version}` : '—'],
+    ['Giờ tạo / phát', f ? `${hms(f.generated_at)} / ${f.published_at ? hms(f.published_at) : 'chưa rõ'}` : '—'],
+    ['Đồng hồ tính tuổi', S.mode === 'replay' ? 'freshness.as_of của từng frame (giờ ghi nhận khi phát)' : f && f.source_mode !== 'LIVE' ? `đồng hồ demo neo theo freshness.as_of, chạy ×${S.simRate}` : 'giờ máy'],
+    ['Ngưỡng tuổi', '≤ 360 s FRESH · 361–600 s DELAYED · > 600 s STALE · thiếu giờ đo UNKNOWN (quy ước chu kỳ 300 s)'],
+    ['Lịch sử cùng mốc', isObs(f) ? 'các phiên quan sát khác đã nạp, cùng loại ngày, cùng mốc, cùng hướng · Δ = CI − TB; % chỉ khi TB > 0 · không so với baseline mô phỏng'
+      : CFG.historical ? `${CFG.historical.data_version} · ${CFG.historical.source_mode} · Δ = CI − TB; % chỉ khi n > 0 và TB > 0` : 'không có'],
+    ['Phiên phát lại', p ? `${dmy(p.session_date)} · ${p.frames.length} mốc · ${p.label || p.source_mode}` : '—'],
+    ['Bản dựng', `${CFG.build.built_from} · ${CFG.build.fixtures}${CFG.build.observed ? ` · ${CFG.build.observed}` : ''}`],
+  ];
+  for (const [k, v] of items) dl.append(el('dt', null, k), el('dd', null, v));
+}
+function renderReplayCtl() {
+  $('replay').hidden = S.mode !== 'replay';
+  const p = repSession(), f = curFrame();
+  $('r-range').value = S.rep.idx; $('r-now').firstChild.textContent = f ? f.time_slot : '—'; $('r-pos').textContent = `mốc ${S.rep.idx + 1}/37`;
+  $('r-play-ico').innerHTML = S.rep.playing ? ICON.pause : ICON.play; $('r-play').setAttribute('aria-label', S.rep.playing ? 'Tạm dừng' : 'Phát');
+  for (const b of $('r-speed').children) b.setAttribute('aria-pressed', Number(b.dataset.v) === S.rep.speed);
+  const sel = $('r-session');
+  if (sel.dataset.n !== String(S.rep.sessions.length)) {
+    sel.textContent = ''; S.rep.sessions.forEach((s, i) => { const o = el('option', null, `${dmy(s.session_date)} · ${s.frames.length} mốc · ${s.label || s.source_mode}`); o.value = i; sel.appendChild(o); });
+    sel.dataset.n = String(S.rep.sessions.length);
+  }
+  sel.value = S.rep.si; if (!p) sel.disabled = true;
+}
+let prevSlotFrame = null;
+function render() {
+  const f = curFrame(), frames = curFrames(), cat = catalogOf(f);
+  const prev = f ? frames.get(SLOTS[SLOTS.indexOf(f.time_slot) - 1]) : null;
+  renderStatus(); renderReplayCtl(); renderKpis(f, prev, cat); renderDirs(f, cat); renderCharts(f, frames, cat); renderLog(); renderProv(f);
+  $('foot').textContent = `Dữ liệu ${f && f.source_mode === 'SYNTHETIC' ? 'MÔ PHỎNG (SYNTHETIC)' : isObs(f) ? 'QUAN SÁT PHÁT LẠI (REPLAY, chỉ dùng nội bộ nhóm)' : f ? f.source_mode : '—'} · Không suy luận nhân quả · Hợp đồng DYNAMIC_DASHBOARD_DATA_CONTRACT_v1 · Plotly nhúng sẵn, không tải tài nguyên ngoài`;
+  prevSlotFrame = f;
+}
+
+// ============================================================ khởi động
+function wire() {
+  $('mode-mon').onclick = () => setMode('monitor'); $('mode-rep').onclick = () => setMode('replay');
+  $('refresh').onclick = () => { if (!S.inflight) { addLog('info', 'Làm mới thủ công'); pollOnce(true); } };
+  $('r-play').onclick = () => S.rep.playing ? repPause() : repPlay();
+  $('r-reset').onclick = repReset; $('r-prev').onclick = () => { repPause(); repSet(S.rep.idx - 1); }; $('r-next').onclick = () => { repPause(); repSet(S.rep.idx + 1); };
+  $('r-range').oninput = e => { repPause(); repSet(Number(e.target.value)); };
+  for (const b of $('r-speed').children) b.onclick = () => repSpeed(Number(b.dataset.v));
+  $('r-session').onchange = e => { repPause(); S.rep.si = Number(e.target.value); repSet(0); };
+  $('r-file-btn').onclick = () => $('r-file').click();
+  $('r-file').onchange = e => {
+    const file = e.target.files[0]; if (!file) return;
+    file.text().then(t => {
+      try {
+        const p = validateSession(JSON.parse(t)); p.label = `${isObs(p) ? 'quan sát' : p.source_mode} · tệp ${file.name}`;
+        const k = S.rep.sessions.findIndex(s => s.session_date === p.session_date && s.source_mode === p.source_mode);
+        if (k >= 0 && stable(S.rep.sessions[k].frames) === stable(p.frames)) { S.rep.si = k; addLog('same', `Phiên ${dmy(p.session_date)} đã có, chọn lại`, p.session_date); }
+        else if (k >= 0) { S.rep.sessions[k] = p; S.rep.si = k; addLog('info', `Thay phiên ${dmy(p.session_date)} bằng tệp ${file.name}`, p.session_date); }
+        else { S.rep.sessions.push(p); S.rep.si = S.rep.sessions.length - 1; addLog('ok', `Nạp phiên từ tệp ${file.name}`, p.session_date); }
+        $('r-session').dataset.n = ''; repPause(); repSet(0);
+      }
+      catch (err) { addLog('rej', `Tệp phiên bị từ chối: ${err.message}`); render(); }
+    }); e.target.value = '';
+  };
+  window.addEventListener('online', () => { addLog('info', 'Trình duyệt báo có mạng trở lại'); if (S.mode === 'monitor') pollOnce(true); });
+  window.addEventListener('offline', () => { if (S.mode === 'monitor') { S.conn = 'offline'; S.lastError = 'Mất kết nối Internet · giữ frame tốt gần nhất'; addLog('err', S.lastError); render(); } });
+  setInterval(renderStatus, 1000);
+}
+function boot() {
+  for (const p of CFG.sessions || []) { try { validateSession(p); S.rep.sessions.push(p); } catch (e) { addLog('rej', `Phiên nhúng bị từ chối: ${e.message}`); } }
+  wire();
+  if (location.hash === '#selftest') { runSelfTest(); return; }
+  const qs = Number(Q.get('slot')); if (Number.isInteger(qs) && qs >= 0 && qs <= 36) S.rep.idx = qs;
+  if (!S.hasProvider || Q.get('mode') === 'replay') { S.mode = 'replay'; addLog('info', S.hasProvider ? 'Mở ở chế độ phát lại' : 'Mở từ tệp: chỉ có phát lại ngoại tuyến'); render(); return; }
+  render();
+  loadStatus().then(() => pollOnce(true));
+}
+
+// ============================================================ tự kiểm (#selftest)
+async function runSelfTest() {
+  const R = [], ok = (name, cond, detail) => R.push({ name, ok: !!cond, detail: detail == null ? '' : String(detail) });
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const sess = S.rep.sessions.find(s => s.source_mode === 'SYNTHETIC'); ok('phiên nhúng hợp lệ 37 mốc', sess && sess.frames.length === 37);
+  const F0 = clone(sess.frames[0]), F1 = clone(sess.frames[1]);
+  const rejects = (name, mut) => { const f = clone(F0); mut(f); let m = ''; try { validateSnapshot(f); } catch (e) { m = e.message; } ok(`từ chối: ${name}`, m, m); };
+  ok('nhận frame COMPLETE', (() => { try { validateSnapshot(clone(F0)); return true; } catch (e) { return false; } })());
+  ok('nhận frame PARTIAL', (() => { try { validateSnapshot(clone(F1)); return true; } catch (e) { return false; } })());
+  rejects('trùng ID', f => { f.rows[1].segment_direction_id = f.rows[0].segment_direction_id; });
+  rejects('11 hàng', f => { f.rows.pop(); });
+  rejects('ID lạ', f => { f.rows[0].segment_direction_id = 'DEMO_99'; });
+  rejects('CI > 1', f => { f.rows[0].congestion_index = 1.2; });
+  rejects('CI là chuỗi', f => { f.rows[0].congestion_index = '0.5'; });
+  rejects('tốc độ âm', f => { f.rows[0].speed_kmh = -1; });
+  rejects('sai timezone', f => { f.timezone = 'UTC'; });
+  rejects('ngày không tồn tại', f => { f.session_date = '2031-02-30'; f.scheduled_at = '2031-02-30T16:00:00+07:00'; });
+  rejects('mốc 19:05', f => { f.time_slot = '19:05'; });
+  rejects('schema 2.0', f => { f.schema_version = '2.0'; });
+  rejects('giờ đo sau giờ tạo', f => { f.observed_at = '2031-06-02T16:00:20+07:00'; });
+  rejects('giờ không có +07:00', f => { f.generated_at = '2031-06-02T09:00:15Z'; });
+  rejects('scheduled_at lệch mốc', f => { f.scheduled_at = '2031-06-02T16:05:00+07:00'; });
+  rejects('missing_reason lạ', f => { f.rows[0].missing_reason = 'LOST'; });
+  rejects('thiếu thời tiết nhưng có mưa 0', f => { f.rows[0].quality_flags.valid_weather = false; f.rows[0].precipitation_mm = 0; f.rows[0].weather_code = null; });
+  rejects('COMPLETE nhưng thiếu CI', f => { f.rows[0].congestion_index = null; f.rows[0].quality_flags.valid_ci = false; });
+  rejects('cờ hợp lệ nhưng CI null', f => { f.rows[0].congestion_index = null; });
+  // chỉ số
+  const m0 = metrics(F0), m1 = metrics(F1);
+  ok('complete: 12/12 CI, TB 0,375', m0.nci === 12 && Math.abs(m0.ci - 0.375) < 1e-12, m0.ci);
+  ok('partial: 11/12 CI, DEMO_01 mất CI', m1.nci === 11 && !F1.rows[0].quality_flags.valid_ci && F1.rows[0].congestion_index === null);
+  ok('partial: DEMO_02 mất thời tiết', !F1.rows[1].quality_flags.valid_weather && F1.rows[1].precipitation_mm === null);
+  const tie = clone(F0); tie.rows[10].congestion_index = 0.65; const mt = metrics(tie);
+  ok('đồng hạng CI cao nhất hiện đủ', mt.maxIds.length === 2, mt.maxIds.map(r => r.segment_direction_id));
+  const mrain = metrics(F0); ok('mưa 0 là 0 mm, không phải thiếu', mrain.nw === 12 && mrain.rain === 0 && mrain.nrain === 0);
+  const nd = clone(F0); nd.rows.forEach(r => { r.speed_kmh = null; r.congestion_index = null; r.quality_flags.valid_ci = false; r.quality_flags.valid_speed = false; r.missing_reason = 'NO_SOURCE'; }); nd.source_status = 'NO_DATA';
+  const mnd = metrics(nd); ok('toàn thiếu: TB null, không chia 0', mnd.ci === null && mnd.max === null && mnd.maxIds.length === 0);
+  // tuổi dữ liệu
+  const base = tms(F0.observed_at), fs = s => freshness(F0, base + s * 1000).state;
+  ok('ngưỡng tuổi 360/361/600/601', fs(360) === 'FRESH' && fs(361) === 'DELAYED' && fs(600) === 'DELAYED' && fs(601) === 'STALE', [fs(360), fs(361), fs(600), fs(601)]);
+  ok('thiếu giờ đo → UNKNOWN', freshness(Object.assign(clone(F0), { observed_at: null }), base).state === 'UNKNOWN');
+  ok('giờ đo vượt giờ hiện tại → lệch đồng hồ', freshness(F0, base - 5000).skew === true);
+  // trạng thái hiển thị
+  S.mode = 'monitor'; S.hasProvider = true; S.conn = 'ok'; S.mon.current = clone(F0); S.clockAnchor = { sim: tms(F0.freshness.as_of), real: now() }; S.simRate = 1;
+  ok('SYNTHETIC mới → SNAPSHOT (không LIVE)', displayState(S.mon.current) === 'SNAPSHOT', displayState(S.mon.current));
+  const isoAt = ms => { const d = new Date(ms + 7 * 3600e3); return d.toISOString().slice(0, 19) + '+07:00'; };
+  const mkLive = (ageS, pub) => { const t = now(), f = clone(F0); f.source_mode = 'LIVE'; f.session_date = isoAt(t).slice(0, 10); f.time_slot = '16:00'; f.scheduled_at = `${f.session_date}T16:00:00+07:00`;
+    f.observed_at = isoAt(t - ageS * 1000); f.generated_at = isoAt(t - ageS * 1000 + 5000); f.published_at = pub ? isoAt(t - ageS * 1000 + 9000) : null; f.freshness.as_of = isoAt(t); return f; };
+  S.clockAnchor = null;
+  let lv = mkLive(30, true); S.mon.current = lv; ok('LIVE thật, mới, có giờ phát → LIVE', displayState(lv) === 'LIVE', displayState(lv));
+  lv = mkLive(30, false); S.mon.current = lv; ok('LIVE thiếu giờ phát → không LIVE', displayState(lv) === 'SNAPSHOT', displayState(lv));
+  lv = mkLive(700, true); S.mon.current = lv; ok('LIVE nhưng cũ 700 s → STALE', displayState(lv) === 'STALE', displayState(lv));
+  lv = mkLive(30, true); S.mon.current = lv; S.conn = 'error'; ok('LIVE nhưng kết nối lỗi → ERROR', displayState(lv) === 'ERROR', displayState(lv)); S.conn = 'ok';
+  const fut = Object.assign(clone(F0), { source_mode: 'LIVE' }); S.mon.current = fut;
+  ok('LIVE có giờ đo ở tương lai → lệch đồng hồ, không LIVE', displayState(fut) !== 'LIVE' && freshness(fut, now()).skew, displayState(fut));
+  S.clockAnchor = { sim: base + 1000 * 400, real: now() }; S.mon.current = clone(F0);
+  ok('400 s → DELAYED', displayState(S.mon.current) === 'DELAYED', displayState(S.mon.current));
+  S.clockAnchor = { sim: base + 1000 * 700, real: now() }; ok('700 s → STALE', displayState(S.mon.current) === 'STALE');
+  S.conn = 'offline'; ok('mất mạng → OFFLINE', displayState(S.mon.current) === 'OFFLINE'); S.conn = 'ok';
+  ok('NO_DATA → NO DATA', displayState(nd) === 'NODATA', displayState(nd));
+  S.mode = 'replay'; ok('phát lại → REPLAY', displayState(F0) === 'REPLAY'); S.mode = 'monitor';
+  // nạp tuần tự
+  const reset = () => { S.mon = { frames: new Map(), current: null, versions: new Map(), date: null }; S.log = []; };
+  reset();
+  ok('complete rồi partial: nhận cả hai', ingest(clone(F0)).kind === 'applied' && ingest(clone(F1)).kind === 'applied' && S.mon.current.time_slot === '16:05');
+  ok('cùng version cùng nội dung: bỏ qua', ingest(clone(F1)).kind === 'same' && S.mon.frames.size === 2);
+  const F1b = clone(F1); F1b.rows[2].congestion_index = 0.3;
+  ok('cùng version khác nội dung: từ chối', ingest(F1b).kind === 'rejected' && S.mon.current.rows[2].congestion_index === F1.rows[2].congestion_index);
+  const back = clone(F0); back.data_version = 'X-BACK';
+  ok('mốc lùi: từ chối', ingest(back).kind === 'rejected' && S.mon.current.time_slot === '16:05');
+  const fix = clone(F1); fix.data_version = 'X-FIX'; fix.published_at = '2031-06-02T16:05:35+07:00'; fix.freshness.as_of = '2031-06-02T16:05:45+07:00'; fix.rows[2].congestion_index = 0.24;
+  ok('bản sửa cùng mốc, phát muộn hơn: thay nguyên frame', ingest(fix).kind === 'applied' && S.mon.frames.get('16:05').data_version === 'X-FIX' && S.mon.frames.size === 2);
+  const fix2 = clone(F1); fix2.data_version = 'X-FIX2';
+  ok('bản sửa không mới hơn: từ chối', ingest(fix2).kind === 'rejected');
+  const next = clone(sess.frames[5]); next.session_date = '2031-06-03'; next.scheduled_at = '2031-06-03T16:25:00+07:00'; ['observed_at', 'generated_at', 'published_at', 'weather_valid_at'].forEach(() => 0);
+  const shift = s => s && s.replace('2031-06-02', '2031-06-03'); next.observed_at = shift(next.observed_at); next.generated_at = shift(next.generated_at); next.published_at = shift(next.published_at); next.freshness.as_of = shift(next.freshness.as_of); next.rows.forEach(r => r.weather_valid_at = shift(r.weather_valid_at)); next.data_version = 'X-NEXTDAY';
+  ok('phiên mới: không trộn ngày', ingest(next).kind === 'applied' && S.mon.frames.size === 1);
+  const old = clone(F1); old.data_version = 'X-OLD'; ok('phiên cũ hơn: từ chối', ingest(old).kind === 'rejected');
+  // poll với fetch giả
+  reset(); S.etag = null; S.errCount = 0; S.appliedSeq = 0; S.seq = 0;
+  const realFetch = window.fetch; let script = [];
+  const resp = (status, body, headers) => ({ status, headers: { get: k => (headers || {})[k] ?? null }, text: async () => body, json: async () => JSON.parse(body) });
+  window.fetch = (url, opt) => { const s = script.shift(); if (!s) return Promise.reject(new TypeError('no script')); return s(opt); };
+  const step = async (fn) => { script.push(fn); clearTimeout(S.timer); return pollOnce(true); };
+  let r = await step(() => Promise.resolve(resp(200, JSON.stringify(F0), { ETag: '"v0"' })));
+  ok('poll 200 complete', r === 'applied' && S.conn === 'ok' && S.etag === '"v0"', r);
+  r = await step(o => Promise.resolve(resp(o.headers['If-None-Match'] === '"v0"' ? 304 : 200, '')));
+  ok('poll 304 gửi If-None-Match, giữ frame', r === '304' && S.mon.current.data_version === F0.data_version, r);
+  r = await step(() => Promise.resolve(resp(200, JSON.stringify(F1), { ETag: '"v1"' })));
+  ok('poll 200 partial: KPI CI 12 → 11', r === 'applied' && metrics(S.mon.current).nci === 11, r);
+  render(); ok('DOM: ô KPI hiện 11/12', $('k-valid').querySelector('.val').textContent === '11/12', $('k-valid').querySelector('.val').textContent);
+  ok('DOM: DEMO_01 hiện “—”, không phải 0', document.querySelector('.dir[data-id="DEMO_01"] .ci b').textContent === '—');
+  r = await step(() => Promise.resolve(resp(500, 'x')));
+  ok('HTTP 500: ERROR, giữ frame, giãn cách', r === '500' && S.mon.current.time_slot === '16:05' && S.errCount === 1 && displayState(S.mon.current) === 'ERROR', r);
+  r = await step(() => Promise.resolve(resp(429, 'x', { 'Retry-After': '120' })));
+  ok('HTTP 429 tôn trọng Retry-After', r === '429' && S.nextPollAt - now() >= 119000, Math.round((S.nextPollAt - now()) / 1000));
+  r = await step(() => Promise.resolve(resp(404, 'x'))); ok('HTTP 404', r === '404' && S.mon.current.time_slot === '16:05');
+  r = await step(() => Promise.resolve(resp(200, '{"rows": [')));
+  ok('JSON hỏng: giữ frame tốt gần nhất', r === 'badjson' && S.mon.current.time_slot === '16:05', r);
+  r = await step(() => Promise.resolve(resp(200, JSON.stringify(Object.assign(clone(F1), { data_version: 'X-BAD', timezone: 'UTC' })))));
+  ok('frame sai hợp đồng: từ chối, giữ frame', r === 'rejected' && S.mon.current.data_version === F1.data_version, r);
+  r = await step(o => new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new DOMException('abort', 'AbortError')))));
+  ok(`timeout ${TIMEOUT_MS} ms`, r === 'timeout' && S.mon.current.time_slot === '16:05', r);
+  r = await step(() => Promise.reject(new TypeError('Failed to fetch')));
+  ok('mất kết nối: OFFLINE, giữ frame', r === 'offline' && displayState(S.mon.current) === 'OFFLINE', r);
+  r = await step(() => Promise.resolve(resp(200, JSON.stringify(sess.frames[2]))));
+  ok('phục hồi: nhận frame mới, hết lỗi', r === 'applied' && S.conn === 'ok' && S.errCount === 0 && !S.lastError, r);
+  let release; script.push(() => new Promise(res => { release = () => res(resp(200, JSON.stringify(sess.frames[3]))); }));
+  const pending = pollOnce(true); ok('không chồng request khi đang tải', (await pollOnce(true)) === 'busy');
+  S.mode = 'replay'; if (S.inflight) { /* giữ request treo để thử phản hồi đến muộn */ }
+  release(); r = await pending; ok('phản hồi đến sau khi đổi chế độ bị bỏ', (r === 'dropped' || r === 'timeout') && S.mon.current.time_slot === '16:10', r);
+  window.fetch = realFetch; clearTimeout(S.timer); S.timer = null;
+  // phát lại đủ 37 mốc, đồng bộ KPI và DOM
+  S.mode = 'replay'; S.rep.si = 0; let bad37 = [];
+  for (let i = 0; i < 37; i++) {
+    repSet(i); const f = curFrame(), m = metrics(f), txt = document.body.innerText;
+    if (f.time_slot !== SLOTS[i]) bad37.push(`slot ${i}`);
+    if ($('k-valid').querySelector('.val').textContent !== `${m.nci}/12`) bad37.push(`kpi ${i}`);
+    if (/NaN|undefined/.test(txt)) bad37.push(`NaN ${i}`);
+    const heat = document.getElementById('c-heat').data[0].z; const filled = heat.flat().filter(v => v != null).length + document.getElementById('c-heat').data[1].z.flat().filter(v => v != null).length;
+    if (filled !== 12 * (i + 1)) bad37.push(`heat ${i}: ${filled}`);
+  }
+  ok('phát lại 37 mốc: KPI, heatmap, không NaN/undefined', bad37.length === 0, bad37.join(', '));
+  // timer phát lại
+  const st = window.setTimeout;
+  repReset(); repPlay(); repSpeed(8); repSpeed(4); repSpeed(2); repPlay();
+  ok('đổi tốc độ, bấm phát lặp: chỉ một timer phát lại', S.rep.armed === 1, S.rep.armed);
+  repPause(); ok('tạm dừng: không còn timer', S.rep.armed === 0 && S.rep.timer === null, S.rep.armed);
+  repReset(); ok('đặt lại: 16:00, dừng', S.rep.idx === 0 && !S.rep.playing);
+  S.rep.idx = 4; repPlay(); setMode('monitor'); ok('đổi tab khi đang phát: dừng timer', S.rep.armed === 0 && !S.rep.playing); S.mode = 'replay';
+  await new Promise(res => { repSpeed(8); S.rep.idx = 33; repPlay(); const w = () => S.rep.playing ? st(w, 50) : res(); st(w, 50); });
+  ok('phát tới 19:00 thì dừng', S.rep.idx === 36 && !S.rep.playing, S.rep.idx);
+  // chuỗi lạ trong tên đường không được thực thi
+  window.__xss = 0; const evil = clone(F0); evil.rows[0].road_name = '<img src=x onerror="window.__xss=1">'; evil.data_version = 'X-EVIL';
+  S.mode = 'monitor'; reset(); ingest(evil); render(); await new Promise(res => st(res, 100));
+  ok('tên đường chứa HTML không được thực thi', window.__xss === 0 && !document.querySelector('#dirs img') && document.querySelector('.dir[data-id="DEMO_01"] .rn').textContent.includes('<img'));
+  // phiên từ tệp
+  let mf = ''; try { validateSession(Object.assign(clone(sess), { frames: sess.frames.slice(0, 36) })); } catch (e) { mf = e.message; }
+  ok('tệp phiên thiếu mốc bị từ chối', mf, mf);
+  // dữ liệu quan sát phát lại (danh mục main12): dựng phiên thử từ phiên mô phỏng, đổi ID/ngày, không dùng số thật
+  const cat12 = CFG.catalogs.main12;
+  const toObs = (f0, date, dci) => {
+    const g = JSON.parse(JSON.stringify(f0).split('2031-06-02').join(date));
+    Object.assign(g, { source_mode: 'REPLAY', source_origin: 'observed', data_scope: 'operational', research_eligible: false, observed_at: null, published_at: null,
+      freshness: { state: 'UNKNOWN', as_of: g.generated_at, age_seconds: null }, data_version: `OBS-${date}-${g.time_slot}` });
+    g.rows.forEach((r, i) => { r.segment_direction_id = cat12[i].id; r.road_name = cat12[i].road_name; r.direction_label = '106.66,10.83 -> 106.67,10.83';
+      if (r.congestion_index != null) r.congestion_index = Math.min(1, r.congestion_index + dci); });
+    return g;
+  };
+  const mkObs = (date, dci) => ({ schema_version: '1.0', timezone: TZ, source_mode: 'REPLAY', source_origin: 'observed', data_scope: 'operational', research_eligible: false,
+    session_date: date, provenance: { run_id: '1', commit: 'abcdef1234', registry: 'test', csv_sha256: '00ff' }, frames: sess.frames.map(f0 => toObs(f0, date, dci)) });
+  let o1, o2, o3, me = '';
+  try { o1 = validateSession(mkObs('2031-06-03', 0)); o2 = validateSession(mkObs('2031-06-04', 0.1)); o3 = validateSession(mkObs('2031-06-07', 0.2)); } catch (e) { me = e.message; }
+  ok('phiên quan sát main12 (observed_at, published_at null) hợp lệ', !me, me);
+  if (!me) {
+    const keep = S.rep.sessions.slice(), keepMode = S.mode;
+    S.rep.sessions.push(o1, o2, o3); S.mode = 'replay'; S.rep.si = S.rep.sessions.indexOf(o1); S.rep.idx = 0; $('r-session').dataset.n = ''; render();
+    const t = $('synth-txt').textContent;
+    ok('nhãn DỮ LIỆU QUAN SÁT, không SYNTHETIC, trạng thái REPLAY không LIVE', !$('synth').hidden && $('synth').classList.contains('obs') && t.includes('QUAN SÁT')
+      && !t.includes('SYNTHETIC') && displayState(curFrame()) === 'REPLAY', t);
+    const labs = catLabels(cat12);
+    ok('nhãn hướng từ danh mục: không hiện tọa độ, 12 nhãn khác nhau', new Set(labs).size === 12 && labs.every(l => !l.includes('->'))
+      && !$('kpis').textContent.includes('->') && !$('dirs').textContent.includes('->'), labs.join(' | '));
+    const d0 = document.querySelector(`.dir[data-id="${cat12[0].id}"]`);
+    ok('thẻ hướng giữ A → B / B → A, nhãn gốc ở tooltip', d0 && /^[AB] → [AB]$/.test(d0.querySelector('.dl').textContent) && d0.title.includes('->'), d0 && d0.title);
+    const h = histFor(curFrame(), cat12[0].id), r2 = o2.frames[0].rows[0];
+    ok('cùng mốc phiên quan sát khác: chỉ cùng loại ngày (bỏ thứ Bảy), n = 1', h && h.n === 1 && h.dates.join() === '2031-06-04' && Math.abs(h.mean_ci - r2.congestion_index) < 1e-12, h && JSON.stringify(h));
+    const ht = d0.querySelector('.hist').textContent;
+    ok('thẻ hướng hiện Δ so với phiên 04/06', ht.startsWith('Cùng mốc phiên quan sát 04/06 (n = 1): CI') && ht.includes('Δ -0,10'), ht);
+    ok('không so dữ liệu quan sát với baseline mô phỏng', h && h.kind === 'sessions');
+    const pv = $('prov').textContent;
+    ok('bảng nguồn có run, commit và research_eligible = false', pv.includes('run 1 · commit abcdef1') && pv.includes('research_eligible = false'), pv.slice(0, 200));
+    S.rep.idx = 36; render(); const txt = $('kpis').textContent + $('dirs').textContent + $('prov').textContent;
+    ok('phiên quan sát 19:00: không NaN/undefined', !/NaN|undefined/.test(txt));
+    S.rep.sessions.length = 0; S.rep.sessions.push(...keep); S.rep.si = 0; S.rep.idx = 0; S.mode = keepMode; $('r-session').dataset.n = ''; render();
+  }
+  const res = { pass: R.filter(x => x.ok).length, total: R.length, results: R };
+  $('selftest-json').textContent = JSON.stringify(res); $('selftest-json').hidden = false;
+  document.title = `selftest ${res.pass}/${res.total}`;
+}
+boot();
+</script>
+</body>
+</html>
