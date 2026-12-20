@@ -1,0 +1,9 @@
+# Dashboard environment lock (Python 3.11, matches repo .python-version). Tested: fresh venv + this file + tao_dashboard.py.
+pandas==3.0.1
+numpy==2.4.3
+python-dateutil==2.9.0.post0
+six==1.17.0
+tzdata==2025.3
+plotly==6.7.0
+narwhals==2.21.2
+packaging==26.0
