@@ -1,0 +1,21 @@
+flowchart TD
+    N0["Collection / 24 afternoons"]
+    N1["Validation / 12 directions"]
+    N0 --> N1
+    N2["Temporal split / 14 / 6 / 4 days"]
+    N1 --> N2
+    N3["Train only / EDA and fitting"]
+    N2 --> N3
+    N4["Model selection / Validation set"]
+    N3 --> N4
+    N5["Final refit / Train + validation"]
+    N4 --> N5
+    N6["Final test / One evaluation"]
+    N5 --> N6
+    N7["Full24 analysis / After testing"]
+    N6 --> N7
+    N8["Extra sessions / Separate data"]
+    N9["Quality checks / Session review"]
+    N8 --> N9
+    N10["Dashboard / Replay only"]
+    N9 --> N10

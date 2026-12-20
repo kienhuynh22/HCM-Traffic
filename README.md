@@ -37,23 +37,13 @@ The [scope figure](reports/phase1b/study_scope.png) shows the selection.
 
 Each key identifies a direction, date and scheduled time. Of 10,656 keys, 10,221 have valid CI and 10,017 have valid speed.
 We retained missing measurements and applied a separate quality mask to each metric.
-See the [source dictionary](analysis/phase1/dictionary.tsv) and [scope definition](analysis/study_scope.json).
+See the [90-field analytical dictionary](docs/data_dictionary.md), [source dictionary](analysis/phase1/dictionary.tsv) and [scope definition](analysis/study_scope.json).
 
 ## System architecture
 
-```mermaid
-flowchart TD
-    A["Data collection"] --> B["Data validation and scope selection"]
-    B --> C["Temporal split"]
-    C --> D["Train-only analysis and modeling"]
-    D --> E["Validation and model selection"]
-    E --> F["Refit and final evaluation"]
-    F --> G["Post-evaluation full-period analysis"]
-    G --> H["Dashboard and reporting"]
-    F --> H
-    I["Separate operational sessions"] --> J["Operational quality checks"]
-    J --> K["Dashboard replay only"]
-```
+![Research from collection to post-test Full24 analysis, with a separate operational dashboard flow](docs/assets/system_architecture.svg)
+
+[Diagram source](docs/assets/system_architecture.mmd)
 
 We froze the model and completed the final evaluation before analyzing the full research period.
 Additional operational sessions enter a separate dashboard view and never change the research sample or model scores.

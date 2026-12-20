@@ -8,7 +8,7 @@ Start with the [project overview](../README.md). The English guides below descri
 | How were the sample, metrics and forecasts defined? | [Research methods](methodology.md) |
 | What is needed to reproduce a result? | [Installation and reproducibility](reproducibility.md) |
 | How does a maintainer configure a collector? | [Collector operations](collector.md) and [Worker setup](../cloudflare_worker/README.md) |
-| What does each source field mean? | [Data dictionary](../analysis/phase1/dictionary.tsv) and [quality rules](../analysis/phase2a/quality.py) |
+| What does each field mean? | [Analytical dictionary](data_dictionary.md), [source dictionary](../analysis/phase1/dictionary.tsv) and [quality rules](../analysis/phase2a/quality.py) |
 
 ## Research records
 
