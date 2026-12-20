@@ -50,9 +50,9 @@ Additional operational sessions enter a separate dashboard view and never change
 
 ## Interactive dashboard
 
-The [static dashboard](https://github.com/Banhloc/HCM-Traffic/tree/ee6510a2757abd4f7f726740c096fd749ed460ef/dashboard)
-and [dynamic replay prototype](https://github.com/Banhloc/HCM-Traffic/tree/823f440c745ede29dd62f6ae7c7bda3b002a78a4/dynamic)
-are maintained separately pending integration. The linked revisions include source and setup notes in Vietnamese.
+This branch includes the [static training dashboard](dashboard/) and the [dynamic replay prototype](dynamic/).
+The prototype supports synthetic fixtures and separately authorized operational sessions.
+Dashboard displays do not establish real-time model inference.
 
 The research export passed the Python session validator. End-to-end interface acceptance is pending.
 Observed replay uses historical data. Synthetic demonstrations and observed sessions carry separate labels.
@@ -70,7 +70,7 @@ We then refit the selected configuration on 20 days and evaluated it once on 1,5
 | Sensitivity · 10 minutes | 0.059645 | 0.078622 | 2.87% |
 
 Errors are in CI units. B3 blends the latest available observation with a historical mean.
-The [modeling source](https://github.com/HienGuit/HCM-Traffic/tree/88231b19c39300c3450854a1ed3be99dd7e1e11e/modeling)
+The [modeling source](modeling/)
 is pinned to the reviewed revision. The simulation does not establish real-time deployment performance.
 
 ## Repository structure
@@ -81,12 +81,16 @@ is pinned to the reviewed revision. The simulation does not establish real-time 
 | [config/](config/) and [scripts/](scripts/) | Policies, example settings and operational helpers |
 | [Worker](cloudflare_worker/) and [Actions](.github/workflows/) | Scheduling and capture controls |
 | [analysis/](analysis/) | Integration, quality checks, statistical analysis, evaluation controls and export |
+| [modeling/](modeling/) | Chronological experiments and model definitions |
+| [dashboard/](dashboard/) | Static training dashboard and offline HTML builder |
+| [dynamic/](dynamic/) | Replay UI, contract checks and local provider |
 | [tests/](tests/) | Collector and infrastructure checks |
 | [reports/phase1b/](reports/phase1b/) | Geographic scope evidence |
 | [docs/](docs/) | Guides, research methods and project records |
 
 ## Quick start
 
+See [module setup and import checks](docs/reproducibility.md#module-quick-start) for this integration snapshot.
 A public checkout supports source inspection without API access.
 From the repository root, list the study definitions and entry points with Git.
 

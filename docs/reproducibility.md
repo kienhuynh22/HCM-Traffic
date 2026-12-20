@@ -21,8 +21,33 @@ Check your Python version before creating the environment. Package consistency c
 | Collector | `.venv`, [collector pins](../requirements.txt) |
 | Analysis | `.venv-analysis`, [analysis pins](../requirements-analysis.txt) |
 | Worker | Separate JavaScript project with its own [package manifest](../cloudflare_worker/package.json) |
-| Modeling | Dedicated environment following the [modeling instructions](https://github.com/HienGuit/HCM-Traffic/blob/88231b19c39300c3450854a1ed3be99dd7e1e11e/modeling/README.md) |
-| Static and dynamic dashboards | Separate dashboard environment using the [dashboard dependency file](https://github.com/Banhloc/HCM-Traffic/blob/ee6510a2757abd4f7f726740c096fd749ed460ef/dashboard/requirements.txt) |
+| Modeling | Dedicated environment following the [modeling instructions](../modeling/README.md) |
+| Static and dynamic dashboards | Separate dashboard environment using the [dashboard dependency file](../dashboard/requirements.txt) |
+
+## Module quick start
+
+Run these PowerShell commands at the repository root using Python 3.11. They install separate environments and check CLI discovery without opening a research dataset. Keep virtual environments outside source submissions.
+
+```powershell
+python -m venv .venv-modeling
+.\.venv-modeling\Scripts\python.exe -m pip install -r modeling/requirements-ml.txt
+.\.venv-modeling\Scripts\python.exe -m pip check
+.\.venv-modeling\Scripts\python.exe -B -m modeling.run_phase3b1 --help
+
+python -m venv .venv-dashboard
+.\.venv-dashboard\Scripts\python.exe -m pip install -r dashboard/requirements.txt
+.\.venv-dashboard\Scripts\python.exe -m pip check
+.\.venv-dashboard\Scripts\python.exe -B dashboard/tao_dashboard.py --help
+.\.venv-dashboard\Scripts\python.exe -B dynamic/provider.py --help
+```
+
+Early analysis scripts import siblings such as `scope` and `phase2a`. Later modules also use the repository root. Make both available in the same Python process for this import check, without modifying the machine environment.
+
+```powershell
+.\.venv-analysis\Scripts\python.exe -B -c "import sys; sys.path.insert(0, 'analysis'); import main12, phase2a.quality, analysis.phase5a.tables, analysis.phase5b.analysis, analysis.phase5c.export"
+```
+
+The [static builder](../dashboard/) needs approved private training packages. For an offline demonstration, use only the dedicated synthetic fixture ZIP from the team. Pass its path to `dynamic/tao_demo.py --fixtures` and then to `dynamic/kiem_thu_dynamic.py --fixtures` using the dashboard interpreter. The latter starts a loopback test provider. The [prototype](../dynamic/) in this snapshot excludes the pending Full24 loader.
 
 The collector, analysis, modeling and dashboard environments have different pins. Do not install them into one interpreter. The research entry points expect a source checkout. The collector wheel alone does not include the research modules.
 
