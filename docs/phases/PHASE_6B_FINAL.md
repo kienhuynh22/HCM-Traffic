@@ -1,13 +1,13 @@
 # DS111 · Nhóm 34 · Phân công cuối ngày 21/12/2026
-Bản mới nhất thay thế mọi nhiệm vụ chồng chéo trước đây. Mốc giờ ICT năm 2026. Nộp trước 20:00 ngày 22/12, báo cáo 25/12.
+Bản v2 · Tất cả hạn nội bộ trước 00:00 ngày 22/12. Bản mới nhất thay thế mọi nhiệm vụ chồng chéo trước đây. Mốc giờ ICT năm 2026. Nộp trước 20:00 ngày 22/12, báo cáo 25/12.
 
 | Người | Đầu vào và sản phẩm | Hạn |
 |---|---|---|
 | Nguyễn Hữu Bảo Lộc · 24520983 | Chuyển ngay DOCX và PPTX nháp Phase 5 cho Hiển, giữ quyền sửa DOCX. Từ mẫu môn học, bảng Full24 và gói Lộc, chốt DOCX + PDF | 21/12 trước 18:00 |
 | Lộc | Từ 55004673e86a3355c62e07a381bd992125abad6b và dashboard v2, hoàn thiện dynamic, EDA và backup tĩnh bắt buộc | 21/12 trước 22:00 |
 | Nguyễn Gia Hiển · 24520475 | Từ hai bản nháp và gói Hiển, tiếp quản toàn bộ slide, gửi PPTX v1 | 21/12 trước 23:00 |
-| Hiển | Soát độc lập DOCX, gửi FINAL_DOCX_REVIEW_HIEN.md, PPTX sửa được, PDF, PRESENTATION_SCRIPT_VI.md, FINAL_DEFENSE_QA.md và SLIDE_CHECKLIST.md | 22/12 trước 10:00 |
-| Huỳnh Chí Kiên · 24520880 | Chốt Nhom34 dataset và từ điển, quản lý collector và đồng bộ vận hành, tích hợp Git, nghiệm thu độc lập, kiểm checksum, mở thử bản nộp và nộp bài | Chốt trước 17:00 ngày 22/12 |
+| Hiển | Soát độc lập DOCX, gửi FINAL_DOCX_REVIEW_HIEN.md, PPTX sửa được, PDF, PRESENTATION_SCRIPT_VI.md, FINAL_DEFENSE_QA.md và SLIDE_CHECKLIST.md | 21/12 trước 23:30 |
+| Huỳnh Chí Kiên · 24520880 | Chốt Nhom34 dataset và từ điển, quản lý collector và đồng bộ vận hành, tích hợp Git, nghiệm thu độc lập, kiểm checksum, mở thử bản nộp và nộp bài | Chốt trước 23:55 ngày 21/12, nộp theo hạn môn |
 
 Gửi riêng cho Kiên theo phiên bản kèm SHA-256, bằng chứng kiểm thử, tồn đọng và SHA nguồn nếu có. Hiển gửi danh sách lỗi cho Lộc sửa, kiểm lại bản mới. Không cùng sửa một tệp. Không đăng dữ liệu, HTML nhúng hay ZIP lên Git. PR vào kienhuynh22/HCM-Traffic → master qua Kiên. Không chạy lại ML, bootstrap hay thay số đã duyệt. Full24 dùng sau đánh giá cuối, tách riêng phiên vận hành. Giữ nguyên mẫu số, đơn vị, dấu và độ chính xác. Khi lệch nguồn, đánh dấu chờ Kiên xử lý.
 
@@ -58,5 +58,5 @@ Gửi riêng cho Kiên theo phiên bản kèm SHA-256, bằng chứng kiểm th�
 Dự phòng ngoài 420 giây gồm bootstrap, thiếu dữ liệu, mưa, độ nhạy ML và so sánh mô hình. Dùng 16 câu QA đã sửa, nhất là câu 1 và 14. Không tuyên bố ML thời gian thực.
 
 ## Gói riêng · SHA-256
-- phase6b_Loc_dashboard_report_v1.zip · `e4eea8c422e1623613804df3e26f6f12330a05fdd62beb8ecb68aeebd7d4b484`
-- phase6b_Hien_slides_review_v1.zip · `e640ad063ae2f6b4e375dc11bd13ae6493b4c3b767f43af1e73e4038550bc10e`
+- phase6b_Loc_dashboard_report_v2.zip · `e66b095c4b6f88a3eec649b1bcbbd2cb460134f43cec25da801efa16af60dbed`
+- phase6b_Hien_slides_review_v2.zip · `0bcfb64a34344c265a0f0e2f97dba8eafec74006e6977efa6f238dc77c2f12e9`
