@@ -58,14 +58,14 @@ def json_bytes(o) -> bytes:
 class Kho:
     """Trạng thái phát hành dùng chung giữa luồng phát và luồng HTTP."""
 
-    def __init__(self, runtime: Path, html: Path, session: dict, sim_rate: float, scenario: str):
+    def __init__(self, runtime: Path, html: Path, session: dict, sim_rate: float, scenario: str, ids: set[str] | None = None):
         self.runtime, self.html, self.session = runtime, html, session
         self.sim_rate, self.scenario = sim_rate, scenario
         self.latest = runtime / "latest.json"
         self.lock = threading.Lock()
         self.idx = -1
         self.published = 0
-        self.ids = set(hd.DEMO_IDS)
+        self.ids = set(ids or hd.DEMO_IDS)
         self.viewer = threading.Event()  # bật khi trình duyệt đầu tiên gọi /api/v1/latest
         self.body: bytes | None = None  # bản đã ghi xong latest.json; phục vụ từ bộ nhớ để không đụng khóa tệp
 
@@ -97,7 +97,8 @@ class Kho:
             "data_version": f and f["data_version"],
             "sim_clock_rate": self.sim_rate,
             "stream": {"scenario": self.scenario, "slot_index": idx, "slots": len(hd.SLOTS),
-                       "note": "SYNTHETIC DEMO · simulated stream từ fixture, không phải dữ liệu thật"},
+                       "note": "SYNTHETIC DEMO · simulated stream từ fixture, không phải dữ liệu thật" if self.scenario != "observed"
+                       else f"REPLAY · phát lại phiên quan sát {self.session['session_date']} ({self.session.get('data_scope')}) đã xử lý và QC, không phải LIVE"},
         }
 
 
@@ -207,7 +208,11 @@ def main() -> None:
     ap.add_argument("--wait-viewer", action="store_true",
                     help="phát 16:00 ngay, chỉ chạy tiếp khi trình duyệt đầu tiên đã tải (tiện quay video, kiểm thử)")
     ap.add_argument("--runtime", type=Path, default=HERE / "runtime")
-    ap.add_argument("--no-build", action="store_true", help="dùng lại dynamic/out/dynamic_demo.html đã dựng")
+    ap.add_argument("--no-build", action="store_true", help="dùng lại dynamic/out/dynamic_demo.html đã dựng (chỉ bản demo)")
+    ap.add_argument("--research", type=Path, default=None, help="gói Research Full24 (dựng dynamic_tich_hop.html, chỉ nội bộ)")
+    ap.add_argument("--sessions", type=Path, default=None, help="gói phiên Operational đã QC (chỉ nội bộ)")
+    ap.add_argument("--replay-date", default=None,
+                    help="phát lần lượt 37 frame của phiên quan sát ngày này (Research hoặc Operational) dưới nhãn REPLAY, không phải LIVE")
     a = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
@@ -215,8 +220,25 @@ def main() -> None:
         raise SystemExit("--interval phải trong 1–300 giây")
 
     import tao_demo  # cần plotly (môi trường dashboard v2)
-    out = HERE / "out" / "dynamic_demo.html"
-    if a.no_build and out.exists():
+    that = bool(a.research or a.sessions)
+    if a.replay_date and not that:
+        raise SystemExit("--replay-date cần --research và/hoặc --sessions")
+    if a.replay_date and a.scenario != "stream":
+        raise SystemExit("--replay-date chỉ dùng với --scenario stream")
+    out = HERE / "out" / ("dynamic_tich_hop.html" if a.research else "dynamic_quan_sat.html" if a.sessions else "dynamic_demo.html")
+    ids = None
+    if that:
+        b = tao_demo.build(a.fixtures, a.routes, out, sessions=a.sessions, research=a.research)
+        nguon, replay, latest = b["nguon"], b["replay"], b["latest"]
+        print(f"Dựng trang tích hợp: {out.name} · sha256 {b['sha256'][:16]}… · chứa dữ liệu thật, chỉ dùng nội bộ")
+        if a.replay_date:
+            pool = (b["research"]["sessions"] if b["research"] else []) + b["observed"]
+            hit = [p for p in pool if p["session_date"] == a.replay_date]
+            if not hit:
+                raise SystemExit(f"Không có phiên quan sát ngày {a.replay_date} trong gói đã kiểm")
+            replay, ids = hit[0], {r["segment_direction_id"] for r in hit[0]["frames"][0]["rows"]}
+            a.scenario = "observed"
+    elif a.no_build and out.exists():
         files, nguon = tao_demo.doc_fixtures(a.fixtures)
         rd = lambda n: json.loads(files[n].decode("utf-8"))  # noqa: E731
         replay = hd.kiem_phien(rd("fixtures/replay_session.json"), set(hd.DEMO_IDS))
@@ -228,11 +250,11 @@ def main() -> None:
         print(f"Dựng trang demo: {out.name} · sha256 {b['sha256'][:16]}…")
     print(f"Fixture: {nguon}")
 
-    if a.scenario == "stream":
+    if a.scenario in ("stream", "observed"):
         frames = list(enumerate(replay["frames"]))[a.start:]
         if a.stop_after:
             frames = frames[:a.stop_after]
-        sim_rate = SLOT_SECONDS / a.interval
+        sim_rate = SLOT_SECONDS / a.interval if a.scenario == "stream" else 1.0
     else:
         key = "latest_" + a.scenario
         frames = [(0, latest[key])]
@@ -242,14 +264,15 @@ def main() -> None:
 
     a.runtime.mkdir(parents=True, exist_ok=True)
     (a.runtime / "latest.json").unlink(missing_ok=True)
-    kho = Kho(a.runtime, out, replay, sim_rate, a.scenario)
+    kho = Kho(a.runtime, out, replay, sim_rate, a.scenario, ids)
     stop = threading.Event()
     srv = ThreadingHTTPServer(("127.0.0.1", a.port), tao_handler(kho))
     srv.daemon_threads = True
     th = threading.Thread(target=chay_phat, args=(kho, frames, a.interval, stop, a.wait_viewer), daemon=True)
     th.start()
     poll = max(5, min(60, round(a.interval / 2)))
-    print(f"SYNTHETIC DEMO · kịch bản {a.scenario} · {len(frames)} frame · mỗi {a.interval:g} s · sim_clock_rate {sim_rate:g}")
+    print((f"REPLAY QUAN SÁT {replay['session_date']} ({replay.get('data_scope')}) · không phải LIVE" if a.scenario == "observed" else f"SYNTHETIC DEMO · kịch bản {a.scenario}")
+          + f" · {len(frames)} frame · mỗi {a.interval:g} s · sim_clock_rate {sim_rate:g}")
     print(f"Mở: http://127.0.0.1:{a.port}/?poll={poll}   (Ctrl+C để dừng)", flush=True)
     try:
         srv.serve_forever(poll_interval=0.25)

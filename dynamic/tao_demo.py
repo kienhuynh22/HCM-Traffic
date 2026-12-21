@@ -23,6 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hop_dong as hd  # noqa: E402
+import goi_nghien_cuu as gn  # noqa: E402
 
 ZIP_SHA_DA_CAP = "50db57d95fb5f9116e2ba5be3495d9a49a33f2c1751d1f325f1660909a4e55a7"  # theo DYNAMIC_DASHBOARD.md
 CAN = ["fixtures/replay_session.json", "fixtures/historical_reference.json", "fixtures/latest_complete.json",
@@ -61,8 +62,9 @@ def doc_fixtures(src: Path) -> tuple[dict[str, bytes], str]:
     return files, moc
 
 
-def doc_phien_quan_sat(src: Path, ids: set[str]) -> tuple[list[dict], str]:
-    """Phiên quan sát phát lại (gói riêng của Kiên): kiểm checksum, hợp đồng phiên, danh mục main12 và nhãn nguồn."""
+def doc_phien_quan_sat(src: Path, ids: set[str], ngay_nghien_cuu: list[str] | None = None) -> tuple[list[dict], str]:
+    """Loader Operational (gói riêng của Kiên): checksum, hợp đồng phiên, main12, nhãn nguồn, ngày cho phép.
+    Guard research_eligible = false giữ nguyên; gói Research phải đi qua goi_nghien_cuu, không qua đây."""
     files, moc = doc_goi(src)
     out = []
     for n in sorted(k for k in files if k.startswith("sessions/") and k.endswith(".json")):
@@ -70,10 +72,18 @@ def doc_phien_quan_sat(src: Path, ids: set[str]) -> tuple[list[dict], str]:
         hd.kiem_phien(p, ids)
         if p.get("source_mode") == "LIVE" or p.get("source_origin") != "observed":
             raise SystemExit(f"{n}: phiên quan sát phải có source_origin = observed và không phải LIVE")
-        if p.get("research_eligible") is not False:
-            raise SystemExit(f"{n}: gói vận hành phải ghi research_eligible = false")
+        if p.get("research_eligible") is not False or p.get("data_scope") != "operational":
+            raise SystemExit(f"{n}: gói vận hành phải ghi data_scope = operational, research_eligible = false")
+        if any((f.get("data_scope"), f.get("research_eligible")) != ("operational", False) for f in p["frames"]):
+            raise SystemExit(f"{n}: nhãn frame khác nhãn phiên vận hành")
+        try:
+            gn.kiem_ngay_van_hanh(p["session_date"], ngay_nghien_cuu)
+        except hd.LoiHopDong as e:
+            raise SystemExit(f"{n}: {e}") from None
+        if any(q["session_date"] == p["session_date"] for q in out):
+            raise SystemExit(f"{n}: trùng ngày vận hành {p['session_date']}")
         run = (p.get("provenance") or {}).get("run_id", "—")
-        p["label"] = f"quan sát · run {run}"
+        p["label"] = f"Operational · run {run}"
         out.append(p)
     if not out:
         raise SystemExit(f"{src.name}: không có sessions/*.json")
@@ -88,7 +98,8 @@ def git_head() -> str:
         return "ngoài git"
 
 
-def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Path | None = None) -> dict:
+def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Path | None = None,
+          research: Path | None = None) -> dict:
     """Kiểm gói fixture, dựng HTML tự chứa. Trả thông tin dùng lại cho provider."""
     from plotly.offline import get_plotlyjs  # chỉ cần khi dựng
 
@@ -106,16 +117,23 @@ def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Pat
     for n in CAN[2:]:
         latest[n.split("/")[-1][:-5]] = hd.kiem_snapshot(rd(n), ids)
     main12 = hd.catalog_main12(routes)
-    obs, obs_moc = doc_phien_quan_sat(sessions, {c["id"] for c in main12}) if sessions else ([], None)
+    try:
+        rs = gn.doc_goi_nghien_cuu(research, main12, doc_goi) if research else None
+    except hd.LoiHopDong as e:
+        raise SystemExit(f"Gói Research bị từ chối: {e}") from None
+    obs, obs_moc = doc_phien_quan_sat(sessions, {c["id"] for c in main12}, rs and rs["manifest"]["dates"]) if sessions else ([], None)
 
     cfg = {
         "catalogs": {"DEMO": demo, "main12": main12},
-        "sessions": obs + [dict(replay, label="fixture replay_session (SYNTHETIC)")],
+        "sessions": (rs["sessions"] if rs else []) + obs + [dict(replay, label="fixture replay_session (SYNTHETIC)")],
+        "research": None if not rs else {k: rs[k] for k in ("ref", "loo", "kpis", "ml", "routes", "manifest", "counts")}
+        | {"source": rs["moc"], "operational_allow": list(gn.NGAY_VAN_HANH)},
         "historical": hist,
         "poll_seconds": max(30, min(60, poll)),
         "build": {"built_from": f"dynamic/tao_demo.py @ {git_head()} · {datetime.now().astimezone().strftime('%d/%m/%Y %H:%M')}",
                   "fixtures": nguon,
-                  **({"observed": f"phiên quan sát {', '.join(p['session_date'] for p in obs)} từ {obs_moc}"} if obs else {})},
+                  **({"observed": f"Operational {', '.join(p['session_date'] for p in obs)} từ {obs_moc}"} if obs else {}),
+                  **({"research": f"Research {len(rs['sessions'])} ngày từ {rs['moc']}"} if rs else {})},
     }
     js = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = (HERE / "khung_dynamic.html").read_text(encoding="utf-8")
@@ -124,6 +142,7 @@ def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Pat
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(html.encode("utf-8"))
     return {"out": out, "nguon": nguon, "replay": replay, "historical": hist, "latest": latest, "observed": obs, "observed_src": obs_moc,
+            "research": rs,
             "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}
 
 
@@ -132,16 +151,23 @@ def main() -> None:
     ap.add_argument("--fixtures", required=True, type=Path, help="thư mục đã giải nén hoặc ZIP dynamic_dashboard_Loc_v1")
     ap.add_argument("--routes", type=Path, default=HERE.parent / "analysis" / "phase1" / "routes.json",
                     help="registry công khai để dựng danh mục main12")
-    ap.add_argument("--out", type=Path, default=None, help="mặc định out/dynamic_demo.html, hoặc out/dynamic_quan_sat.html khi có --sessions")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="mặc định out/dynamic_demo.html; có --research → out/dynamic_tich_hop.html; chỉ --sessions → out/dynamic_quan_sat.html")
+    ap.add_argument("--research", type=Path, default=None,
+                    help="gói Research Full24 riêng (phase5_Loc_dashboard_full24_v1). HTML ra chứa dữ liệu thật: chỉ dùng nội bộ")
     ap.add_argument("--sessions", type=Path, default=None,
                     help="gói phiên quan sát riêng (ZIP/thư mục có sessions/*.json). HTML ra chứa dữ liệu thật: chỉ dùng nội bộ")
     ap.add_argument("--poll", type=int, default=60, help="chu kỳ poll mặc định (giây, 30–60 theo kiến trúc)")
     a = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
-    out = a.out or HERE / "out" / ("dynamic_quan_sat.html" if a.sessions else "dynamic_demo.html")
-    b = build(a.fixtures, a.routes, out, a.poll, a.sessions)
+    out = a.out or HERE / "out" / ("dynamic_tich_hop.html" if a.research else "dynamic_quan_sat.html" if a.sessions else "dynamic_demo.html")
+    b = build(a.fixtures, a.routes, out, a.poll, a.sessions, a.research)
     print(f"Fixture: {b['nguon']}")
+    if b["research"]:
+        c = b["research"]["counts"]
+        print(f"Research {len(b['research']['sessions'])} ngày · {c['keys']} khóa · CI {c['ci']} · tốc độ {c['speed']} · thời tiết {c['weather']}"
+              f" · tham chiếu 888 hàng + {len(b['research']['loo'])} LOO · {b['research']['moc']}")
     for p in b["observed"]:
         m = [sum(r["quality_flags"]["valid_ci"] for r in f["rows"]) for f in p["frames"]]
         print(f"Phiên quan sát {p['session_date']}: 37 mốc hợp lệ · CI hợp lệ {sum(m)}/444 · run {p['provenance'].get('run_id')} · {b['observed_src']}")

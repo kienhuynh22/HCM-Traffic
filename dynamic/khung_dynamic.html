@@ -72,12 +72,36 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .wrap { max-width: 1440px; margin: 0 auto; padding: 18px 28px 36px; }
 .card { background: var(--surface); border-radius: 14px; box-shadow: 0 0 0 1px var(--ring), 0 1px 2px rgba(16,24,40,.04); padding: 16px 18px; }
 .card h2 { font-size: 15px; margin: 0; font-weight: 650; }
-.card .desc { color: var(--ink2); font-size: 12.5px; margin: 2px 0 8px; }
+.card .desc { color: var(--ink2); font-size: 13.5px; margin: 2px 0 8px; }
 .grid { display: grid; gap: 16px; margin-top: 16px; }
 .g-main { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); }
 .g-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .g-log { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
 @media (max-width: 1100px) { .g-main, .g-3, .g-log { grid-template-columns: 1fr; } }
+.g-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .g-2 { grid-template-columns: 1fr; } }
+.srcf { display: inline-flex; gap: 12px; font-size: 12.5px; color: var(--ink); }
+.srcf[hidden] { display: none; }
+.srcf label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.seg2 button:disabled { color: var(--ink3); cursor: not-allowed; }
+.tagx { align-self: flex-start; font-size: 11.5px; font-weight: 650; color: #6a4a00; background: #fff4d6; border: 1px solid #f5d27a; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+.tagx[hidden] { display: none; }
+.fixchip { align-self: flex-start; font-size: 11.5px; font-weight: 650; color: #0e3d7e; background: #e8f1fd; border: 1px solid #9dc8f7; border-radius: 6px; padding: 2px 8px; white-space: nowrap; }
+.exk { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin: 6px 0 4px; }
+@media (max-width: 1100px) { .exk { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.exk div { background: #f6f8fb; border-radius: 10px; padding: 9px 12px; }
+.exk .k { display: block; font-size: 12.5px; color: var(--ink2); }
+.exk .v { display: block; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.exk .s { display: block; font-size: 12px; color: var(--ink3); }
+.h3 { font-size: 13px; font-weight: 650; margin: 10px 0 2px; }
+.ftab { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 6px; }
+.ftab th, .ftab td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--hair); vertical-align: top; }
+.ftab th { color: var(--ink2); font-weight: 600; font-size: 13.5px; }
+.ftab th.n { text-align: right; }
+.ftab th small, .ftab td.n small { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+.ftab td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ftab tr.best td { font-weight: 650; }
+.fnote { font-size: 13px; color: var(--ink2); margin: 8px 0 0; }
 
 /* replay */
 .replay { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -87,7 +111,7 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .rbtn.play { width: 46px; height: 46px; background: var(--navy); color: #fff; border: 0; } .rbtn.play svg { width: 18px; height: 18px; }
 .scrub { flex: 1; min-width: 260px; }
 .scrub input[type=range] { width: 100%; accent-color: var(--r450); height: 22px; }
-.ticks { display: flex; justify-content: space-between; color: var(--ink3); font-size: 11px; margin-top: -2px; }
+.ticks { display: flex; justify-content: space-between; color: var(--ink3); font-size: 12.5px; margin-top: -2px; }
 .rlabel { font-size: 12px; color: var(--ink2); display: flex; flex-direction: column; gap: 4px; }
 .rlabel select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--hair); background: var(--surface); min-width: 220px; }
 .seg2 { display: inline-flex; border: 1px solid var(--hair); border-radius: 8px; overflow: hidden; }
@@ -134,10 +158,12 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
 .dir .miss-chip { display: inline-flex; gap: 5px; align-items: center; font-size: 11px; color: #7a1f1f; background: #fdecec; border-radius: 4px; padding: 1px 7px; margin-top: 6px; }
 .dir .miss-chip svg { width: 12px; height: 12px; }
 .dir .miss-chip.w { color: #6a4a00; background: #fff4d6; }
-.cilegend { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--ink2); }
+.cilegend { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink2); }
 .cilegend .ramp { width: 160px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #eef5fe, var(--r100), var(--r200), var(--r400), var(--r450), var(--r550), var(--r700)); }
 .cilegend .sw { width: 14px; height: 8px; border-radius: 2px; background: var(--missing); display: inline-block; }
 .hd2 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+#fixed .hd2 { flex-wrap: nowrap; }
+#fixed .hd2 > div { min-width: 0; }
 
 /* biểu đồ */
 .chart { height: 340px; }
@@ -207,6 +233,10 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
     <label class="rlabel">Tốc độ phát
       <span class="seg2" id="r-speed"><button data-v="0.5">0,5×</button><button data-v="1" aria-pressed="true">1×</button><button data-v="2">2×</button><button data-v="4">4×</button><button data-v="8">8×</button></span>
     </label>
+    <div class="rlabel" id="r-scope-wrap">Phạm vi dữ liệu
+      <span class="seg2" id="r-scope"><button data-v="research">Research</button><button data-v="operational">Operational</button><button data-v="all">Tất cả hiện có</button><button data-v="demo">Mô phỏng</button></span>
+      <span class="srcf" id="r-srcf" hidden><label><input type="checkbox" id="f-res" checked>Research</label><label><input type="checkbox" id="f-op" checked>Operational</label></span>
+    </div>
     <label class="rlabel">Phiên
       <select id="r-session"></select>
       <span><button class="filebtn" id="r-file-btn" type="button">Mở tệp phiên JSON…</button><input type="file" id="r-file" accept=".json,application/json" hidden></span>
@@ -230,7 +260,7 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
     </div>
     <div class="card">
       <h2 id="t-bar">CI từng hướng tại mốc</h2>
-      <p class="desc">Thứ tự hướng cố định theo danh mục, không xếp theo giá trị. Vạch đứng là CI cùng hướng, cùng mốc của nguồn so sánh (lịch sử, hoặc phiên quan sát khác cùng loại ngày), khi có.</p>
+      <p class="desc">Thứ tự hướng cố định theo danh mục, không xếp theo giá trị. Vạch đứng là CI tham chiếu cùng hướng, cùng mốc, cùng loại ngày: Research so với các ngày Research khác (không gồm ngày đang xem), Operational so với tham chiếu cố định 24 ngày, mô phỏng so với lịch sử mô phỏng. Không có tham chiếu thì không vẽ.</p>
       <div class="chart" id="c-bar"></div>
     </div>
   </section>
@@ -246,6 +276,18 @@ code, .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; f
     <div class="card"><h2>Lượng mưa theo mốc</h2><p class="desc">mm, trung bình trên các hướng có thời tiết hợp lệ; không cộng cửa sổ chồng lấn.</p><div class="chart sm" id="c-rain"></div></div>
   </section>
 
+  <section class="card" id="explore" style="margin-top:16px" hidden>
+    <div class="hd2"><div><h2 id="ex-title">Khám phá theo phạm vi</h2><p class="desc" id="ex-desc"></p></div><span class="tagx" id="ex-tag" hidden>Mô tả mở rộng · không phải kết quả nghiên cứu</span></div>
+    <div class="exk" id="ex-kpis"></div>
+    <div class="grid g-2" style="margin-top:4px">
+      <div><h3 class="h3">CI trung bình theo ngày</h3><p class="desc">Bình quân các số đo CI hợp lệ trong ngày; di chuột để xem n.</p><div class="chart sm" id="c-days"></div></div>
+      <div><h3 class="h3">CI trung bình theo mốc, ngày thường và cuối tuần</h3><p class="desc">Bình quân các số đo CI hợp lệ cùng mốc trong phạm vi đang chọn.</p><div class="chart sm" id="c-prof"></div></div>
+    </div>
+  </section>
+  <section class="grid g-2" id="fixed" hidden>
+    <div class="card" id="fx-res"><div class="hd2"><div><h2>Kết quả nghiên cứu Full24</h2><p class="desc">Số chính thức từ research_kpis.json. Không tính lại khi đổi phạm vi hay bộ lọc.</p></div><span class="fixchip">Cố định</span></div><div id="fx-res-body"></div></div>
+    <div class="card" id="fx-ml"><div class="hd2"><div><h2>Kết quả mô hình dự báo CI</h2><p class="desc">Bảng cố định Phase 4A/4B (ml_results.json), MAE theo CI. Không tạo dự báo cho ngày mới.</p></div><span class="fixchip">Cố định</span></div><div id="fx-ml-body"></div></div>
+  </section>
   <section class="grid g-log">
     <div class="card"><h2>Nhật ký cập nhật</h2><p class="desc">Mỗi lần tải, frame nhận, frame bị từ chối và lỗi kết nối, mới nhất ở trên. Giờ ở cột đầu là giờ máy đang xem.</p><div class="log" id="log"></div></div>
     <div class="card prov"><h2>Nguồn và quy ước</h2>
@@ -401,23 +443,75 @@ function metrics(f) {
 }
 const dayType = d => { const w = new Date(d + 'T00:00:00Z').getUTCDay(); return w === 0 || w === 6 ? 'weekend' : 'weekday'; };
 const isObs = o => !!o && o.source_mode !== 'SYNTHETIC' && o.source_origin === 'observed';
-function histFor(f, id) {
-  if (!f) return null;
-  const h = CFG.historical;
-  if (h && h.source_mode === f.source_mode) // baseline giả chỉ so với dữ liệu giả
-    return h.rows.find(r => r.segment_direction_id === id && r.time_slot === f.time_slot && r.day_type === dayType(f.session_date)) || null;
-  if (!isObs(f)) return null;
-  // dữ liệu quan sát: so với các phiên quan sát khác đã nạp, cùng loại ngày, cùng mốc, cùng hướng
-  const j = SLOTS.indexOf(f.time_slot), dt = dayType(f.session_date), vals = [], dates = [];
-  for (const s of S.rep.sessions) {
-    if (!isObs(s) || s.session_date === f.session_date || dayType(s.session_date) !== dt || dates.includes(s.session_date)) continue;
-    const r = s.frames[j] && s.frames[j].rows.find(x => x.segment_direction_id === id);
-    if (r && r.quality_flags.valid_ci && r.congestion_index != null) { vals.push(r.congestion_index); dates.push(s.session_date); }
-  }
-  return vals.length ? { mean_ci: mean(vals), n: vals.length, day_type: dt, dates: dates.sort(), kind: 'sessions' } : null;
-}
 const dm = d => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
-const histDesc = h => h.kind === 'sessions' ? `phiên quan sát ${h.dates.map(dm).join(', ')}` : h.day_type === 'weekday' ? 'ngày thường' : 'cuối tuần';
+const DT_VI = { weekday: 'ngày thường', weekend: 'ngày cuối tuần' };
+const DOW_VI = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const dow = d => DOW_VI[new Date(d + 'T00:00:00Z').getUTCDay()];
+// ---------- phạm vi dữ liệu: Research (gói Full24 đã kiểm), Operational (phiên vận hành đã QC), Tất cả, Mô phỏng
+let RS = CFG.research || null; // let để selftest có thể thay tạm
+const OP_ALLOW = ['2026-12-14', '2026-12-15', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24'];
+const opAllow = () => (RS && RS.operational_allow) || OP_ALLOW;
+const SCOPE_VI = { research: 'Research', operational: 'Operational', all: 'Tất cả dữ liệu hiện có', demo: 'Mô phỏng' };
+function scopeOf(s) {
+  if (!s) return null;
+  if (s.source_mode === 'SYNTHETIC') return 'demo';
+  if (!isObs(s)) return 'other';
+  if (s.data_scope === 'research' && s.research_eligible === true) return 'research';
+  if (s.data_scope === 'operational' && s.research_eligible === false) return 'operational';
+  return 'other';
+}
+// nhận một phiên (nhúng hoặc tệp) qua đúng guard của phạm vi; trả {idx, kind} hoặc ném lỗi
+function admitSession(p, origin) {
+  validateSession(p);
+  const sc = scopeOf(p);
+  if (sc === 'other') bad('phiên quan sát thiếu nhãn phạm vi hợp lệ (data_scope + research_eligible)');
+  if (sc !== 'demo') p.frames.forEach(f => {
+    if (f.data_scope !== p.data_scope || f.research_eligible !== p.research_eligible || f.source_origin !== p.source_origin) bad(`frame ${f.time_slot} khác nhãn phiên`);
+  });
+  if (sc === 'research') {
+    if (!RS) bad('chưa có gói Research đã kiểm checksum để nhận phiên Research');
+    if (!RS.manifest.dates.includes(p.session_date)) bad(`ngày ${p.session_date} không thuộc 24 ngày Research`);
+    if (catalogFor(p.frames[0].rows.map(r => r.segment_direction_id)) !== 'main12') bad('phiên Research phải dùng danh mục main12');
+  }
+  if (sc === 'operational') {
+    if (!opAllow().includes(p.session_date)) bad(`ngày vận hành ${p.session_date} ngoài danh sách cho phép (14–15, 20–24/12/2026)`);
+    if (RS && RS.manifest.dates.includes(p.session_date)) bad('ngày vận hành trùng lịch Research');
+  }
+  const k = S.rep.sessions.findIndex(s => s.session_date === p.session_date && scopeOf(s) === sc);
+  if (k >= 0) {
+    if (stable(S.rep.sessions[k].frames) === stable(p.frames)) return { idx: k, kind: 'same' };
+    if (sc === 'research' || origin === 'embed') bad(`trùng phiên ${SCOPE_VI[sc]} ${p.session_date} nhưng nội dung khác`);
+    S.rep.sessions[k] = p; return { idx: k, kind: 'replaced' };
+  }
+  if (sc === 'research' && origin === 'file') bad('phiên Research chỉ nạp từ gói đã kiểm checksum, không nhận tệp rời khác gói');
+  S.rep.sessions.push(p); return { idx: S.rep.sessions.length - 1, kind: 'added' };
+}
+function scopeIdx(sc) {
+  sc = sc || S.rep.scope; const out = [];
+  S.rep.sessions.forEach((s, i) => {
+    const k = scopeOf(s);
+    if (sc === 'all' ? (k === 'research' && S.rep.flt.research) || (k === 'operational' && S.rep.flt.operational) : k === sc) out.push(i);
+  });
+  return out.sort((a, b) => S.rep.sessions[a].session_date < S.rep.sessions[b].session_date ? -1 : 1);
+}
+// tham chiếu cùng hướng, cùng mốc, cùng loại ngày: Research → LOO (không gồm ngày đang xem); Operational → 24 ngày cố định
+function refFor(f, id) {
+  if (!f) return null;
+  if (f.source_mode === 'SYNTHETIC') {
+    const h = CFG.historical; if (!h || h.source_mode !== f.source_mode) return null; // baseline giả chỉ so với dữ liệu giả
+    const r = h.rows.find(x => x.segment_direction_id === id && x.time_slot === f.time_slot && x.day_type === dayType(f.session_date));
+    return r ? { mean: r.n > 0 ? r.mean_ci : null, n: r.n, days: null, kind: 'demo', label: `Lịch sử mô phỏng ${DT_VI[r.day_type]}` } : null;
+  }
+  if (!isObs(f) || !RS) return null;
+  const sc = scopeOf(f), dt = dayType(f.session_date);
+  const src = sc === 'research' ? RS.loo[f.session_date] : sc === 'operational' ? RS.ref : null;
+  const v = src && src.rows[`${id}|${f.time_slot}|${dt}`]; if (!v) return null;
+  const g = c => v[src.cols.indexOf(c)];
+  return { mean: g('mean_ci'), n: g('n_ci'), days: src.days[dt], kind: sc, dt,
+    label: sc === 'research' ? `TB ${DT_VI[dt]} Research khác, không gồm ngày này` : `TB cố định ${DT_VI[dt]} · Research 24 ngày` };
+}
+const pctOf = (v, b) => v == null || b == null || !(b > 0) ? null : 100 * (v - b) / b;
+const fint = n => n == null ? '—' : n.toLocaleString('vi-VN');
 function freshness(f, nowMs) {
   const obs = tms(f && f.observed_at);
   if (obs == null) return { state: 'UNKNOWN', age: null, skew: false };
@@ -432,7 +526,7 @@ const S = {
   seq: 0, appliedSeq: 0, inflight: null, timer: null, errCount: 0, nextPollAt: null, simRate: 1, hasProvider: location.protocol !== 'file:',
   clockAnchor: null, // {sim, real}
   mon: { frames: new Map(), current: null, versions: new Map(), date: null },
-  rep: { sessions: [], si: 0, idx: 0, playing: false, speed: 1, timer: null, armed: 0 },
+  rep: { sessions: [], si: 0, idx: 0, playing: false, speed: 1, timer: null, armed: 0, scope: 'demo', flt: { research: true, operational: true } },
   log: [], logSeq: 0,
 };
 const now = () => Date.now();
@@ -579,6 +673,7 @@ function displayState(f) {
   if (S.conn === 'error') return 'ERROR';
   if (f.source_status === 'NO_DATA') return 'NODATA';
   if (f.source_status === 'ERROR') return 'ERROR';
+  if (f.source_mode === 'REPLAY') return 'REPLAY'; // phát lại qua provider vẫn là REPLAY, không thành LIVE
   const fr = freshness(f, simNow());
   if (fr.state === 'STALE') return 'STALE';
   if (fr.state === 'DELAYED') return 'DELAYED';
@@ -591,7 +686,7 @@ function renderStatus() {
   const pill = $('state'); pill.className = `state st-${st}`; pill.innerHTML = STATE_ICON[st]; pill.appendChild(el('span', null, STATE_VI[st]));
   const src = f || repSession();
   const badge = !src ? null : src.source_mode === 'SYNTHETIC' ? ['synth', S.mode === 'replay' ? 'SYNTHETIC DEMO · phát lại dữ liệu mô phỏng' : 'SYNTHETIC DEMO · simulated stream']
-    : isObs(src) ? ['synth obs', `DỮ LIỆU QUAN SÁT · phát lại phiên ${dmy(src.session_date)} · không phải LIVE`] : null;
+    : isObs(src) ? ['synth obs', `DỮ LIỆU QUAN SÁT · ${scopeOf(src) === 'research' ? 'RESEARCH FULL24' : scopeOf(src) === 'operational' ? 'OPERATIONAL' : 'CHƯA RÕ PHẠM VI'} · phát lại ${dmy(src.session_date)} · không phải LIVE${S.mode === 'replay' && S.rep.scope === 'all' ? ' · mô tả mở rộng' : ''}`] : null;
   $('synth').hidden = !badge;
   if (badge) { $('synth').className = badge[0]; $('synth-txt').textContent = badge[1]; }
   $('m-date').textContent = f ? dmy(f.session_date) : '—';
@@ -631,6 +726,7 @@ function setKpi(id, val, unit, note, extra) {
 const labelOf = r => `${r.road_name} · ${r.direction_label}`;
 // nhãn hiển thị lấy từ danh mục (đường · A → B); hai hướng trùng nhãn thì thêm mã ngắn của ID
 function catLabels(cat) {
+  if (RS && cat === CFG.catalogs.main12) { const m = new Map(RS.routes.map(r => [r.id, r.label])); if (cat.every(c => m.has(c.id))) return cat.map(c => m.get(c.id)); }
   const l = cat.map(c => `${c.road_name} · ${c.direction_label}`);
   return l.map((x, i) => l.indexOf(x) !== l.lastIndexOf(x) ? `${x} · #${cat[i].id.slice(2, 6)}` : x);
 }
@@ -681,12 +777,13 @@ function renderDirs(f, cat) {
     sp1.querySelector('.num').textContent = sp == null ? '—' : `${nfv(sp, 1)} km/h`;
     const wv = r && q.valid_weather, [ic, lab] = WMO(wv ? r.weather_code : null);
     wx.innerHTML = ICON[ic]; wx.appendChild(el('span', null, wv ? `${lab}${r.precipitation_mm != null ? ` · ${nfv(r.precipitation_mm, 1)} mm` : ''}` : 'Thời tiết: —'));
-    const hs = d.querySelector('.hist'), h = histFor(f, d.dataset.id);
+    const hs = d.querySelector('.hist'), h = refFor(f, d.dataset.id);
     if (!f) hs.textContent = '';
-    else if (!h || h.n <= 0 || h.mean_ci == null) hs.textContent = isObs(f) ? 'Cùng mốc phiên quan sát khác: chưa có (nạp thêm phiên)' : 'Lịch sử cùng mốc: chưa có dữ liệu';
+    else if (!h) hs.textContent = isObs(f) && !RS ? 'Tham chiếu cùng mốc: N/A (chưa có gói Research)' : 'Tham chiếu cùng mốc: N/A';
+    else if (h.mean == null) hs.textContent = `${h.label}: N/A (0${h.days ? '/' + h.days : ''} ngày hợp lệ)`;
     else {
-      const dl = ci == null ? null : ci - h.mean_ci, pc = dl != null && h.mean_ci > 0 ? 100 * dl / h.mean_ci : null;
-      hs.textContent = `${h.kind === 'sessions' ? 'Cùng mốc' : 'Lịch sử'} ${histDesc(h)} (n = ${h.n}): ${h.kind === 'sessions' && h.n === 1 ? 'CI' : 'TB'} ${nfv(h.mean_ci, 2)} · Δ ${dl == null ? '—' : (dl > 0 ? '+' : '') + nfv(dl, 2)}${pc == null ? '' : ` (${pc > 0 ? '+' : ''}${nfv(pc, 0)}%)`}`;
+      const dl = ci == null ? null : ci - h.mean, pc = pctOf(ci, h.mean);
+      hs.textContent = `${h.label} (n = ${h.n}${h.days ? '/' + h.days + ' ngày' : ''}): ${nfv(h.mean, 2)} · Δ ${dl == null ? '—' : (dl > 0 ? '+' : '') + nfv(dl, 2)}${pc == null ? '' : ` (${pc > 0 ? '+' : ''}${nfv(pc, 0)}%)`}`;
     }
     const box = d.querySelector('.chipbox'); box.textContent = '';
     if (r && r.missing_reason) for (const code of r.missing_reason.split(';')) {
@@ -697,8 +794,8 @@ function renderDirs(f, cat) {
 
 const LAYOUT = (extra) => Object.assign({
   margin: { l: 44, r: 12, t: 6, b: 34 }, paper_bgcolor: C.surf, plot_bgcolor: C.surf, uirevision: 'keep',
-  font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', size: 12, color: C.ink2 }, separators: ',.',
-  hoverlabel: { bgcolor: '#fff', bordercolor: C.hair, font: { color: C.ink, size: 12 } }, showlegend: false,
+  font: { family: 'system-ui, -apple-system, "Segoe UI", sans-serif', size: 13.5, color: C.ink2 }, separators: ',.',
+  hoverlabel: { bgcolor: '#fff', bordercolor: C.hair, font: { color: C.ink, size: 13.5 } }, showlegend: false,
 }, extra);
 const PCFG = { displayModeBar: false, responsive: true };
 const TICK_SLOTS = ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00'];
@@ -729,17 +826,17 @@ function renderCharts(f, frames, cat) {
   // bar tại mốc
   const by = new Map((f ? f.rows : []).map(r => [r.segment_direction_id, r]));
   const ci = cat.map(c => { const r = by.get(c.id); return r && r.quality_flags.valid_ci ? r.congestion_index : null; });
-  const hist = cat.map(c => { const h = histFor(f, c.id); return h && h.n > 0 && h.mean_ci != null ? h : null; });
+  const hist = cat.map(c => { const h = refFor(f, c.id); return h && h.mean != null ? h : null; });
   const miss = cat.map((c, i) => ci[i] == null && f ? 0 : null);
   $('t-bar').textContent = f ? `CI từng hướng tại mốc ${f.time_slot}` : 'CI từng hướng tại mốc';
   Plotly.react('c-bar', [
     { type: 'bar', orientation: 'h', y: rev(lab), x: rev(ci), marker: { color: rev(ci.map(rampColor)) }, text: rev(ci.map(v => v == null ? '' : nfv(v, 2))), textposition: 'outside', cliponaxis: false,
-      textfont: { color: C.ink, size: 11.5 }, hovertemplate: '%{y}<br>CI %{x:.2f}<extra></extra>', name: 'CI' },
-    { type: 'scatter', mode: 'text', y: rev(lab), x: rev(miss), text: rev(miss.map(v => v == null ? '' : '— thiếu')), textposition: 'middle right', textfont: { color: C.ink2, size: 11.5 }, hoverinfo: 'skip' },
-    { type: 'scatter', mode: 'markers', y: rev(lab), x: rev(hist.map(h => h ? h.mean_ci : null)), marker: { symbol: 'line-ns', size: 16, line: { width: 2.5, color: C.ink } },
-      customdata: rev(hist.map(h => h ? [h.n, plotSafe(histDesc(h))] : [null, ''])), hovertemplate: '%{y}<br>Cùng mốc, %{customdata[1]}: CI TB %{x:.2f} (n = %{customdata[0]})<extra></extra>' },
+      textfont: { color: C.ink, size: 12.5 }, hovertemplate: '%{y}<br>CI %{x:.2f}<extra></extra>', name: 'CI' },
+    { type: 'scatter', mode: 'text', y: rev(lab), x: rev(miss), text: rev(miss.map(v => v == null ? '' : '— thiếu')), textposition: 'middle right', textfont: { color: C.ink2, size: 12.5 }, hoverinfo: 'skip' },
+    { type: 'scatter', mode: 'markers', y: rev(lab), x: rev(hist.map(h => h ? h.mean : null)), marker: { symbol: 'line-ns', size: 16, line: { width: 2.5, color: C.ink } },
+      customdata: rev(hist.map(h => h ? [h.n, plotSafe(h.label)] : [null, ''])), hovertemplate: '%{y}<br>%{customdata[1]}: %{x:.2f} (n = %{customdata[0]})<extra></extra>' },
   ], LAYOUT({ margin: { l: 210, r: 34, t: 6, b: 34 }, bargap: 0.28, barcornerradius: 4,
-    xaxis: { range: [0, 1], gridcolor: C.hair, zeroline: true, zerolinecolor: C.axis, tickformat: '.1f', fixedrange: true, title: { text: 'CI', font: { size: 11.5 } } },
+    xaxis: { range: [0, 1], gridcolor: C.hair, zeroline: true, zerolinecolor: C.axis, tickformat: '.1f', fixedrange: true, title: { text: 'CI', font: { size: 13 } } },
     yaxis: { type: 'category', showgrid: false, fixedrange: true, automargin: true } }), PCFG);
   // diễn biến theo mốc
   const xs = [], yci = [], ysp = [], yr = [], nci = [], nsp = [], nw = [];
@@ -775,16 +872,22 @@ function renderProv(f) {
   const items = [
     ['Chế độ', S.mode === 'replay' ? 'Phát lại ngoại tuyến (dữ liệu nhúng hoặc tệp đã kiểm)' : S.hasProvider ? `Theo dõi qua provider cùng origin · poll ${POLL_MS / 1000} s, timeout ${TIMEOUT_MS / 1000} s, giãn cách tối đa 5 phút` : 'Không có provider'],
     ['Nguồn dữ liệu', !f ? '—' : f.source_mode === 'SYNTHETIC' ? 'SYNTHETIC · dữ liệu mô phỏng từ gói fixture, không phải quan sát giao thông thật'
-      : isObs(f) ? `${f.source_mode} · dữ liệu quan sát thật, phát lại sau phiên (không phải LIVE) · phạm vi ${f.data_scope || '—'} · research_eligible = ${f.research_eligible === false ? 'false (không dùng cho nghiên cứu/ML)' : String(f.research_eligible)}` : f.source_mode],
-    ...(p && p.provenance && S.mode === 'replay' ? [['Truy xuất nguồn', `run ${p.provenance.run_id || '—'} · commit ${String(p.provenance.commit || '—').slice(0, 7)} · registry ${p.provenance.registry || '—'} · csv sha256 ${String(p.provenance.csv_sha256 || '—').slice(0, 12)}…`]] : []),
+      : isObs(f) ? `${f.source_mode} · dữ liệu quan sát thật, phát lại sau phiên (không phải LIVE) · phạm vi ${f.data_scope || '—'} · research_eligible = ${f.research_eligible === false ? 'false (không dùng cho nghiên cứu/ML)' : f.research_eligible === true ? 'true (thuộc gói Research Full24 đã kiểm)' : String(f.research_eligible)}` : f.source_mode],
+    ...(p && p.provenance && S.mode === 'replay' ? [['Truy xuất nguồn', p.provenance.dataset
+      ? `dataset ${p.provenance.dataset} · sha256 ${String(p.provenance.sha256 || '—').slice(0, 12)}… · registry ${String(p.provenance.registry_sha256 || '—').slice(0, 12)}…`
+      : `run ${p.provenance.run_id || '—'} · commit ${String(p.provenance.commit || '—').slice(0, 7)} · registry ${p.provenance.registry || '—'} · csv sha256 ${String(p.provenance.csv_sha256 || '—').slice(0, 12)}…`]] : []),
     ['Trạng thái frame', f ? `${f.source_status} · data_version ${f.data_version}` : '—'],
     ['Giờ tạo / phát', f ? `${hms(f.generated_at)} / ${f.published_at ? hms(f.published_at) : 'chưa rõ'}` : '—'],
     ['Đồng hồ tính tuổi', S.mode === 'replay' ? 'freshness.as_of của từng frame (giờ ghi nhận khi phát)' : f && f.source_mode !== 'LIVE' ? `đồng hồ demo neo theo freshness.as_of, chạy ×${S.simRate}` : 'giờ máy'],
     ['Ngưỡng tuổi', '≤ 360 s FRESH · 361–600 s DELAYED · > 600 s STALE · thiếu giờ đo UNKNOWN (quy ước chu kỳ 300 s)'],
-    ['Lịch sử cùng mốc', isObs(f) ? 'các phiên quan sát khác đã nạp, cùng loại ngày, cùng mốc, cùng hướng · Δ = CI − TB; % chỉ khi TB > 0 · không so với baseline mô phỏng'
+    ['Tham chiếu cùng mốc', isObs(f) ? (!RS ? 'N/A: chưa có gói Research' : scopeOf(f) === 'research'
+        ? `loo/${f.session_date}.json: các ngày Research khác cùng loại ngày, không gồm ngày đang xem · Δ = CI − TB; % chỉ khi có số đo, n > 0 và TB > 0`
+        : 'historical_reference.json: cố định 24 ngày Research, không gồm phiên vận hành · Δ = CI − TB; % chỉ khi có số đo, n > 0 và TB > 0')
       : CFG.historical ? `${CFG.historical.data_version} · ${CFG.historical.source_mode} · Δ = CI − TB; % chỉ khi n > 0 và TB > 0` : 'không có'],
+    ...(RS ? [['Gói Research', `${RS.manifest.version} · ${RS.manifest.dates.length} ngày · ${RS.source}`]] : []),
     ['Phiên phát lại', p ? `${dmy(p.session_date)} · ${p.frames.length} mốc · ${p.label || p.source_mode}` : '—'],
     ['Bản dựng', `${CFG.build.built_from} · ${CFG.build.fixtures}${CFG.build.observed ? ` · ${CFG.build.observed}` : ''}`],
+    ['Nguồn gốc dữ liệu', isObs(f) ? 'TomTom Traffic Flow, Open-Meteo, © OpenStreetMap contributors (ODbL). Bản ghi đã xử lý và QC, không phải feed trực tiếp; không phân phối lại.' : 'Fixture mô phỏng của nhóm'],
   ];
   for (const [k, v] of items) dl.append(el('dt', null, k), el('dd', null, v));
 }
@@ -794,19 +897,126 @@ function renderReplayCtl() {
   $('r-range').value = S.rep.idx; $('r-now').firstChild.textContent = f ? f.time_slot : '—'; $('r-pos').textContent = `mốc ${S.rep.idx + 1}/37`;
   $('r-play-ico').innerHTML = S.rep.playing ? ICON.pause : ICON.play; $('r-play').setAttribute('aria-label', S.rep.playing ? 'Tạm dừng' : 'Phát');
   for (const b of $('r-speed').children) b.setAttribute('aria-pressed', Number(b.dataset.v) === S.rep.speed);
-  const sel = $('r-session');
-  if (sel.dataset.n !== String(S.rep.sessions.length)) {
-    sel.textContent = ''; S.rep.sessions.forEach((s, i) => { const o = el('option', null, `${dmy(s.session_date)} · ${s.frames.length} mốc · ${s.label || s.source_mode}`); o.value = i; sel.appendChild(o); });
-    sel.dataset.n = String(S.rep.sessions.length);
+  const ix = scopeIdx(), key = `${S.rep.scope}|${ix.join()}|${S.rep.sessions.length}`;
+  for (const b of $('r-scope').children) {
+    const n = b.dataset.v === 'all' ? scopeIdx('research').length + scopeIdx('operational').length : scopeIdx(b.dataset.v).length;
+    b.textContent = `${b.dataset.v === 'all' ? 'Tất cả hiện có' : SCOPE_VI[b.dataset.v]} (${n})`;
+    b.disabled = n === 0 || (b.dataset.v === 'all' && !(scopeIdx('research').length && scopeIdx('operational').length) && !scopeIdx('research').length && !scopeIdx('operational').length);
+    b.setAttribute('aria-pressed', b.dataset.v === S.rep.scope);
   }
-  sel.value = S.rep.si; if (!p) sel.disabled = true;
+  $('r-srcf').hidden = S.rep.scope !== 'all'; $('f-res').checked = S.rep.flt.research; $('f-op').checked = S.rep.flt.operational;
+  const sel = $('r-session');
+  if (sel.dataset.n !== key) {
+    sel.textContent = '';
+    ix.forEach(i => { const s = S.rep.sessions[i], sc = scopeOf(s);
+      const o = el('option', null, `${dmy(s.session_date)} · ${dow(s.session_date)} · ${sc === 'demo' ? s.label || 'SYNTHETIC' : SCOPE_VI[sc]}`); o.value = i; sel.appendChild(o); });
+    sel.dataset.n = key;
+  }
+  sel.value = S.rep.si; sel.disabled = !ix.length;
+}
+// ---------- khám phá theo phạm vi (tính lại từ phiên đã nhận; không thay số nghiên cứu chính thức)
+const exCache = new Map();
+function explore(ix) {
+  const key = ix.join(); if (exCache.has(key)) return exCache.get(key);
+  const e = { days: ix.length, nr: 0, no: 0, keys: 0, nci: 0, nsp: 0, nw: 0, sum: 0, byDay: [], prof: { weekday: SLOTS.map(() => [0, 0]), weekend: SLOTS.map(() => [0, 0]) } };
+  for (const i of ix) {
+    const s = S.rep.sessions[i], sc = scopeOf(s), dt = dayType(s.session_date); let ds = 0, dn = 0;
+    if (sc === 'research') e.nr++; else if (sc === 'operational') e.no++;
+    s.frames.forEach((f, j) => f.rows.forEach(r => {
+      e.keys++; e.nsp += r.quality_flags.valid_speed; e.nw += r.quality_flags.valid_weather;
+      if (r.quality_flags.valid_ci && r.congestion_index != null) { e.nci++; e.sum += r.congestion_index; ds += r.congestion_index; dn++; e.prof[dt][j][0] += r.congestion_index; e.prof[dt][j][1]++; }
+    }));
+    e.byDay.push({ d: s.session_date, sc, dt, mean: dn ? ds / dn : null, n: dn });
+  }
+  e.mean = e.nci ? e.sum / e.nci : null;
+  exCache.set(key, e); return e;
+}
+function renderExplore() {
+  const sec = $('explore'), sc = S.rep.scope, show = S.mode === 'replay' && sc !== 'demo' && scopeIdx().length > 0;
+  sec.hidden = !show; if (!show) return;
+  const ix = scopeIdx(), key = `${sc}|${ix.join()}`; if (sec.dataset.key === key) return; sec.dataset.key = key;
+  const e = explore(ix);
+  $('ex-title').textContent = `Khám phá theo phạm vi · ${SCOPE_VI[sc]}`;
+  $('ex-tag').hidden = sc !== 'all';
+  $('ex-desc').textContent = sc === 'research' ? 'Tính lại từ các phiên Research đã kiểm để khám phá. Số chính thức nằm ở panel cố định bên dưới.'
+    : sc === 'operational' ? 'Chỉ các phiên vận hành đã nhận và đạt QC. Không thuộc thống kê nghiên cứu, không dùng cho ML.'
+    : 'Hợp nhất Research và Operational theo khóa duy nhất ngày × mốc × hướng. Chỉ để mô tả mở rộng: không thay kết quả nghiên cứu, không dùng cho ML, không gồm dữ liệu mô phỏng.';
+  const box = $('ex-kpis'); box.textContent = '';
+  const tile = (k, v, sub) => { const d = el('div'); d.append(el('span', 'k', k), el('span', 'v', v), el('span', 's', sub)); box.appendChild(d); };
+  tile('Số ngày thực có', fint(e.days), `${e.nr} Research · ${e.no} Operational`);
+  tile('Số khóa', fint(e.keys), 'ngày × 37 mốc × 12 hướng');
+  tile('CI hợp lệ', fint(e.nci), `${nfv(100 * e.nci / (e.keys || 1), 2)}% số khóa`);
+  tile('Tốc độ hợp lệ', fint(e.nsp), `${nfv(100 * e.nsp / (e.keys || 1), 2)}% số khóa`);
+  tile('Thời tiết hợp lệ', fint(e.nw), `${nfv(100 * e.nw / (e.keys || 1), 2)}% số khóa`);
+  tile('CI trung bình', nfv(e.mean, 4), 'bình quân các số đo hợp lệ');
+  const COL = { research: C.ci, operational: C.rain };
+  const days = [];
+  for (const k of ['research', 'operational']) {
+    const b = e.byDay.filter(x => x.sc === k); if (!b.length) continue;
+    days.push({ type: 'bar', name: SCOPE_VI[k], x: b.map(x => `${dm(x.d)} ${dow(x.d)}`), y: b.map(x => x.mean), customdata: b.map(x => x.n), marker: { color: COL[k] },
+      hovertemplate: `%{x} · ${SCOPE_VI[k]}<br>CI TB %{y:.3f} (n = %{customdata}/444)<extra></extra>` });
+  }
+  const order = e.byDay.map(x => `${dm(x.d)} ${dow(x.d)}`);
+  Plotly.react('c-days', days, LAYOUT({ showlegend: days.length > 1, legend: { orientation: 'h', y: 1.14, x: 0 }, bargap: 0.25, barcornerradius: 3,
+    xaxis: { type: 'category', categoryorder: 'array', categoryarray: order, tickangle: -60, tickfont: { size: 12 }, fixedrange: true },
+    yaxis: { gridcolor: C.hair, rangemode: 'tozero', tickformat: '.2f', fixedrange: true }, margin: { l: 48, r: 12, t: 26, b: 76 } }), PCFG);
+  const prof = []; const PC = { weekday: C.ci, weekend: C.sp };
+  for (const dt of ['weekday', 'weekend']) {
+    if (!e.byDay.some(x => x.dt === dt)) continue;
+    const ys = e.prof[dt].map(([a, n]) => n ? a / n : null);
+    prof.push({ type: 'scatter', mode: 'lines+markers', name: DT_VI[dt], x: SLOTS, y: ys, customdata: e.prof[dt].map(v => v[1]), line: { color: PC[dt], width: 2 }, marker: { size: 5, color: PC[dt] }, connectgaps: false,
+      hovertemplate: `%{x} · ${DT_VI[dt]}<br>CI TB %{y:.3f} (n = %{customdata})<extra></extra>` });
+  }
+  Plotly.react('c-prof', prof, LAYOUT({ showlegend: prof.length > 1, legend: { orientation: 'h', y: 1.14, x: 0 },
+    xaxis: { type: 'category', categoryorder: 'array', categoryarray: SLOTS, range: [-0.5, 36.5], tickvals: TICK_SLOTS, showgrid: false, fixedrange: true, linecolor: C.axis },
+    yaxis: { gridcolor: C.hair, rangemode: 'tozero', tickformat: '.2f', fixedrange: true }, margin: { l: 48, r: 12, t: 26, b: 38 } }), PCFG);
+}
+// ---------- panel cố định: dựng một lần từ bảng đã khóa, không phụ thuộc phạm vi hay bộ lọc
+function renderFixed() {
+  const sec = $('fixed'); sec.hidden = !RS; if (!RS || sec.dataset.done === '1') return; sec.dataset.done = '1';
+  const K = RS.kpis, desc = Object.fromEntries(K.description.map(r => [r.metric, r]));
+  const wk = Object.fromEntries(K.week.map(r => [r.metric, r])), pk = Object.fromEntries(K.peak.map(r => [r.metric, r]));
+  const ef = (m, e) => K.effects.find(r => r.metric === m && r.estimate === e);
+  const sg = (v, d) => v == null ? '—' : `${v > 0 ? '+' : ''}${nfv(v, d)}`;
+  const ci95 = (r, d) => r ? `95% [${nfv(r.low, d)}; ${nfv(r.high, d)}]${r.contains_zero ? ' · khoảng chứa 0' : ''}` : '—';
+  const rows = [
+    ['Phạm vi', `${K.days} ngày (${dmy(RS.manifest.dates[0])}–${dmy(RS.manifest.dates[RS.manifest.dates.length - 1])}, thiếu 23/11) · 12 hướng · 37 mốc · ${fint(K.keys)} khóa`],
+    ['Số đo hợp lệ', `CI ${fint(desc.CI.n)} · tốc độ ${fint(desc.Speed.n)} · mưa ${fint(desc.Rain.n)}`],
+    ['Trung bình', `CI ${nfv(desc.CI.mean, 4)} (trung vị ${nfv(desc.CI.median, 4)}) · tốc độ ${nfv(desc.Speed.mean, 2)} km/h`],
+    ['Cuối tuần − ngày thường, CI', `${sg(wk.CI.gap, 4)} (${sg(wk.CI.pct, 2)}%) · ${ci95(ef('CI', 'week'), 4)}`],
+    ['Cuối tuần − ngày thường, tốc độ', `${sg(wk.Speed.gap, 3)} km/h (${sg(wk.Speed.pct, 2)}%) · ${ci95(ef('Speed', 'week'), 3)} · nhạy với lọc phiên đủ`],
+    ['Đỉnh CI trung bình', `${pk.CI.time_slot} (CI ${nfv(pk.CI.value, 4)}) · tốc độ thấp nhất ${pk.Speed.time_slot} (${nfv(pk.Speed.value, 2)} km/h) · đỉnh từng ngày khác nhau`],
+    ['Hai chiều Nguyễn Oanh (1166 − 9f53), CI', `${sg(ef('CI', 'paired').point, 4)} · ${ci95(ef('CI', 'paired'), 4)}`],
+    ['Mưa − khô, cân bằng ô hướng × giờ, CI', `${sg(ef('CI', 'rain_cell').point, 4)} · ${ci95(ef('CI', 'rain_cell'), 4)}`],
+  ];
+  const t = el('table', 'ftab');
+  for (const [k, v] of rows) { const tr = el('tr'); tr.append(el('th', null, k), el('td', null, v)); t.appendChild(tr); }
+  const b1 = $('fx-res-body'); b1.append(t, el('p', 'fnote', 'Khoảng 95%: bootstrap 10.000 lượt lấy nguyên ngày, phân tầng 16 ngày thường / 8 ngày cuối tuần, seed 42. Mô tả trong mẫu 12 hướng, không suy luận nhân quả, không đại diện toàn TP.HCM.'));
+  const ML = RS.ml.rows, get = (st, sc, m) => ML.find(r => r.stage === st && r.scenario === sc && r.model === m);
+  const models = ['RF_selected', 'B3_hybrid', 'B2_hist_mean', 'B1_fallback'], cols = [['OOF', 't_minus_5'], ['OOF', 't_minus_10'], ['Test', 't_minus_5'], ['Test', 't_minus_10']];
+  const t2 = el('table', 'ftab'), hd = el('tr'); hd.appendChild(el('th', null, 'Phương pháp'));
+  for (const [st, sc] of cols) { const th = el('th', 'n', `${st} ${sc.replace('t_minus_', 't − ')}`); th.appendChild(el('small', null, 'MAE (CI)')); hd.appendChild(th); }
+  t2.appendChild(hd);
+  for (const m of models) {
+    const tr = el('tr', m === 'RF_selected' ? 'best' : null); tr.appendChild(el('td', null, m));
+    for (const [st, sc] of cols) {
+      const r = get(st, sc, m), td = el('td', 'n', r ? nfv(r.mae, 4) : '—');
+      if (r && r.rf_improvement_pct != null) td.appendChild(el('small', null, `RF −${nfv(r.rf_improvement_pct, 1)}%`));
+      tr.appendChild(td);
+    }
+    t2.appendChild(tr);
+  }
+  const ns = st => (ML.find(r => r.stage === st) || {}).n;
+  const mlNote = el('p', 'fnote', `n: OOF ${fint(ns('OOF'))} · Validation ${fint(ns('Validation'))} · Test ${fint(ns('Test'))}. Dòng nhỏ: RF giảm MAE so với phương pháp đó. ${RS.ml.limits || ''}`);
+  mlNote.title = 'RF giảm MAE = 100 × (MAE so sánh − MAE RF) / MAE so sánh';
+  $('fx-ml-body').append(t2, mlNote);
 }
 let prevSlotFrame = null;
 function render() {
   const f = curFrame(), frames = curFrames(), cat = catalogOf(f);
   const prev = f ? frames.get(SLOTS[SLOTS.indexOf(f.time_slot) - 1]) : null;
-  renderStatus(); renderReplayCtl(); renderKpis(f, prev, cat); renderDirs(f, cat); renderCharts(f, frames, cat); renderLog(); renderProv(f);
-  $('foot').textContent = `Dữ liệu ${f && f.source_mode === 'SYNTHETIC' ? 'MÔ PHỎNG (SYNTHETIC)' : isObs(f) ? 'QUAN SÁT PHÁT LẠI (REPLAY, chỉ dùng nội bộ nhóm)' : f ? f.source_mode : '—'} · Không suy luận nhân quả · Hợp đồng DYNAMIC_DASHBOARD_DATA_CONTRACT_v1 · Plotly nhúng sẵn, không tải tài nguyên ngoài`;
+  renderStatus(); renderReplayCtl(); renderKpis(f, prev, cat); renderDirs(f, cat); renderCharts(f, frames, cat); renderExplore(); renderFixed(); renderLog(); renderProv(f);
+  $('foot').textContent = `Dữ liệu ${f && f.source_mode === 'SYNTHETIC' ? 'MÔ PHỎNG (SYNTHETIC)' : isObs(f) ? `QUAN SÁT PHÁT LẠI · ${SCOPE_VI[scopeOf(f)] || '?'} (REPLAY, chỉ dùng nội bộ nhóm)` : f ? f.source_mode : '—'} · Không suy luận nhân quả · Hợp đồng DYNAMIC_DASHBOARD_DATA_CONTRACT_v1 · Plotly nhúng sẵn, không tải tài nguyên ngoài`;
   prevSlotFrame = f;
 }
 
@@ -816,20 +1026,24 @@ function wire() {
   $('refresh').onclick = () => { if (!S.inflight) { addLog('info', 'Làm mới thủ công'); pollOnce(true); } };
   $('r-play').onclick = () => S.rep.playing ? repPause() : repPlay();
   $('r-reset').onclick = repReset; $('r-prev').onclick = () => { repPause(); repSet(S.rep.idx - 1); }; $('r-next').onclick = () => { repPause(); repSet(S.rep.idx + 1); };
-  $('r-range').oninput = e => { repPause(); repSet(Number(e.target.value)); };
+  // Đọc giá trị người dùng chọn TRƯỚC repPause(): repPause → renderReplayCtl ghi lại value cũ vào control (lỗi P0-01/P1-01).
+  $('r-range').oninput = e => { const i = Number(e.target.value); repPause(); repSet(i); };
   for (const b of $('r-speed').children) b.onclick = () => repSpeed(Number(b.dataset.v));
-  $('r-session').onchange = e => { repPause(); S.rep.si = Number(e.target.value); repSet(0); };
+  $('r-session').onchange = e => { const si = Number(e.target.value); repPause(); S.rep.si = si; repSet(0); };
+  for (const b of $('r-scope').children) b.onclick = () => setScope(b.dataset.v);
+  $('f-res').onchange = e => { S.rep.flt.research = e.target.checked; if (!S.rep.flt.research && !S.rep.flt.operational) S.rep.flt.operational = true; setScope('all'); };
+  $('f-op').onchange = e => { S.rep.flt.operational = e.target.checked; if (!S.rep.flt.research && !S.rep.flt.operational) S.rep.flt.research = true; setScope('all'); };
   $('r-file-btn').onclick = () => $('r-file').click();
   $('r-file').onchange = e => {
     const file = e.target.files[0]; if (!file) return;
     file.text().then(t => {
       try {
-        const p = validateSession(JSON.parse(t)); p.label = `${isObs(p) ? 'quan sát' : p.source_mode} · tệp ${file.name}`;
-        const k = S.rep.sessions.findIndex(s => s.session_date === p.session_date && s.source_mode === p.source_mode);
-        if (k >= 0 && stable(S.rep.sessions[k].frames) === stable(p.frames)) { S.rep.si = k; addLog('same', `Phiên ${dmy(p.session_date)} đã có, chọn lại`, p.session_date); }
-        else if (k >= 0) { S.rep.sessions[k] = p; S.rep.si = k; addLog('info', `Thay phiên ${dmy(p.session_date)} bằng tệp ${file.name}`, p.session_date); }
-        else { S.rep.sessions.push(p); S.rep.si = S.rep.sessions.length - 1; addLog('ok', `Nạp phiên từ tệp ${file.name}`, p.session_date); }
-        $('r-session').dataset.n = ''; repPause(); repSet(0);
+        const p = JSON.parse(t); if (p && typeof p === 'object') p.label = `tệp ${file.name}`;
+        const r = admitSession(p, 'file'), sc = scopeOf(S.rep.sessions[r.idx]);
+        addLog(r.kind === 'same' ? 'same' : r.kind === 'replaced' ? 'info' : 'ok', r.kind === 'same' ? `Phiên ${dmy(p.session_date)} đã có, chọn lại` : `${r.kind === 'replaced' ? 'Thay' : 'Nạp'} phiên ${SCOPE_VI[sc]} ${dmy(p.session_date)} từ tệp ${file.name}`, p.session_date);
+        exCache.clear(); $('explore').dataset.key = '';
+        if (!(S.rep.scope === 'all' && sc !== 'demo')) S.rep.scope = sc;
+        S.rep.si = r.idx; $('r-session').dataset.n = ''; repPause(); repSet(0);
       }
       catch (err) { addLog('rej', `Tệp phiên bị từ chối: ${err.message}`); render(); }
     }); e.target.value = '';
@@ -838,8 +1052,17 @@ function wire() {
   window.addEventListener('offline', () => { if (S.mode === 'monitor') { S.conn = 'offline'; S.lastError = 'Mất kết nối Internet · giữ frame tốt gần nhất'; addLog('err', S.lastError); render(); } });
   setInterval(renderStatus, 1000);
 }
+function setScope(sc) {
+  if (!SCOPE_VI[sc]) return;
+  S.rep.scope = sc; exCache.clear(); $('explore').dataset.key = '';
+  const ix = scopeIdx(); if (ix.length && !ix.includes(S.rep.si)) S.rep.si = ix[0];
+  repPause(); $('r-session').dataset.n = ''; render();
+}
 function boot() {
-  for (const p of CFG.sessions || []) { try { validateSession(p); S.rep.sessions.push(p); } catch (e) { addLog('rej', `Phiên nhúng bị từ chối: ${e.message}`); } }
+  for (const p of CFG.sessions || []) { try { admitSession(p, 'embed'); } catch (e) { addLog('rej', `Phiên nhúng bị từ chối: ${e.message}`); } }
+  const qsc = Q.get('scope'); S.rep.scope = SCOPE_VI[qsc] && (qsc === 'all' || scopeIdx(qsc).length) ? qsc : ['research', 'operational', 'demo'].find(k => scopeIdx(k).length) || 'demo';
+  const ix0 = scopeIdx(), qd = Q.get('date'), hit = ix0.find(i => S.rep.sessions[i].session_date === qd);
+  S.rep.si = hit != null ? hit : ix0.length ? ix0[0] : 0;
   wire();
   if (location.hash === '#selftest') { runSelfTest(); return; }
   const qs = Number(Q.get('slot')); if (Number.isInteger(qs) && qs >= 0 && qs <= 36) S.rep.idx = qs;
@@ -960,7 +1183,7 @@ async function runSelfTest() {
   release(); r = await pending; ok('phản hồi đến sau khi đổi chế độ bị bỏ', (r === 'dropped' || r === 'timeout') && S.mon.current.time_slot === '16:10', r);
   window.fetch = realFetch; clearTimeout(S.timer); S.timer = null;
   // phát lại đủ 37 mốc, đồng bộ KPI và DOM
-  S.mode = 'replay'; S.rep.si = 0; let bad37 = [];
+  S.mode = 'replay'; S.rep.scope = 'demo'; S.rep.si = S.rep.sessions.indexOf(sess); $('r-session').dataset.n = ''; let bad37 = [];
   for (let i = 0; i < 37; i++) {
     repSet(i); const f = curFrame(), m = metrics(f), txt = document.body.innerText;
     if (f.time_slot !== SLOTS[i]) bad37.push(`slot ${i}`);
@@ -986,42 +1209,130 @@ async function runSelfTest() {
   // phiên từ tệp
   let mf = ''; try { validateSession(Object.assign(clone(sess), { frames: sess.frames.slice(0, 36) })); } catch (e) { mf = e.message; }
   ok('tệp phiên thiếu mốc bị từ chối', mf, mf);
-  // dữ liệu quan sát phát lại (danh mục main12): dựng phiên thử từ phiên mô phỏng, đổi ID/ngày, không dùng số thật
-  const cat12 = CFG.catalogs.main12;
-  const toObs = (f0, date, dci) => {
+  // ---------- phạm vi Research / Operational với gói Research giả (ID main12, ngày 2031, số thử; không dùng số thật): chạy ở mọi bản dựng
+  const cat12 = CFG.catalogs.main12, realRS = RS, keep = S.rep.sessions.slice(), keepScope = S.rep.scope, keepFlt = clone(S.rep.flt);
+  S.mode = 'replay'; render(); // panel cố định dựng từ gói thật (nếu có) trước khi thay gói giả
+  const fixedDone = $('fixed').dataset.done; $('fixed').dataset.done = '1';
+  const toObs = (f0, date, dci, sc) => {
     const g = JSON.parse(JSON.stringify(f0).split('2031-06-02').join(date));
-    Object.assign(g, { source_mode: 'REPLAY', source_origin: 'observed', data_scope: 'operational', research_eligible: false, observed_at: null, published_at: null,
+    Object.assign(g, { source_mode: 'REPLAY', source_origin: 'observed', data_scope: sc, research_eligible: sc === 'research', observed_at: null, published_at: null,
       freshness: { state: 'UNKNOWN', as_of: g.generated_at, age_seconds: null }, data_version: `OBS-${date}-${g.time_slot}` });
     g.rows.forEach((r, i) => { r.segment_direction_id = cat12[i].id; r.road_name = cat12[i].road_name; r.direction_label = '106.66,10.83 -> 106.67,10.83';
       if (r.congestion_index != null) r.congestion_index = Math.min(1, r.congestion_index + dci); });
     return g;
   };
-  const mkObs = (date, dci) => ({ schema_version: '1.0', timezone: TZ, source_mode: 'REPLAY', source_origin: 'observed', data_scope: 'operational', research_eligible: false,
-    session_date: date, provenance: { run_id: '1', commit: 'abcdef1234', registry: 'test', csv_sha256: '00ff' }, frames: sess.frames.map(f0 => toObs(f0, date, dci)) });
-  let o1, o2, o3, me = '';
-  try { o1 = validateSession(mkObs('2031-06-03', 0)); o2 = validateSession(mkObs('2031-06-04', 0.1)); o3 = validateSession(mkObs('2031-06-07', 0.2)); } catch (e) { me = e.message; }
-  ok('phiên quan sát main12 (observed_at, published_at null) hợp lệ', !me, me);
-  if (!me) {
-    const keep = S.rep.sessions.slice(), keepMode = S.mode;
-    S.rep.sessions.push(o1, o2, o3); S.mode = 'replay'; S.rep.si = S.rep.sessions.indexOf(o1); S.rep.idx = 0; $('r-session').dataset.n = ''; render();
-    const t = $('synth-txt').textContent;
-    ok('nhãn DỮ LIỆU QUAN SÁT, không SYNTHETIC, trạng thái REPLAY không LIVE', !$('synth').hidden && $('synth').classList.contains('obs') && t.includes('QUAN SÁT')
-      && !t.includes('SYNTHETIC') && displayState(curFrame()) === 'REPLAY', t);
-    const labs = catLabels(cat12);
-    ok('nhãn hướng từ danh mục: không hiện tọa độ, 12 nhãn khác nhau', new Set(labs).size === 12 && labs.every(l => !l.includes('->'))
-      && !$('kpis').textContent.includes('->') && !$('dirs').textContent.includes('->'), labs.join(' | '));
-    const d0 = document.querySelector(`.dir[data-id="${cat12[0].id}"]`);
-    ok('thẻ hướng giữ A → B / B → A, nhãn gốc ở tooltip', d0 && /^[AB] → [AB]$/.test(d0.querySelector('.dl').textContent) && d0.title.includes('->'), d0 && d0.title);
-    const h = histFor(curFrame(), cat12[0].id), r2 = o2.frames[0].rows[0];
-    ok('cùng mốc phiên quan sát khác: chỉ cùng loại ngày (bỏ thứ Bảy), n = 1', h && h.n === 1 && h.dates.join() === '2031-06-04' && Math.abs(h.mean_ci - r2.congestion_index) < 1e-12, h && JSON.stringify(h));
-    const ht = d0.querySelector('.hist').textContent;
-    ok('thẻ hướng hiện Δ so với phiên 04/06', ht.startsWith('Cùng mốc phiên quan sát 04/06 (n = 1): CI') && ht.includes('Δ -0,10'), ht);
-    ok('không so dữ liệu quan sát với baseline mô phỏng', h && h.kind === 'sessions');
-    const pv = $('prov').textContent;
-    ok('bảng nguồn có run, commit và research_eligible = false', pv.includes('run 1 · commit abcdef1') && pv.includes('research_eligible = false'), pv.slice(0, 200));
-    S.rep.idx = 36; render(); const txt = $('kpis').textContent + $('dirs').textContent + $('prov').textContent;
-    ok('phiên quan sát 19:00: không NaN/undefined', !/NaN|undefined/.test(txt));
-    S.rep.sessions.length = 0; S.rep.sessions.push(...keep); S.rep.si = 0; S.rep.idx = 0; S.mode = keepMode; $('r-session').dataset.n = ''; render();
+  const mkObs = (date, dci, sc) => ({ schema_version: '1.0', timezone: TZ, source_mode: 'REPLAY', source_origin: 'observed', data_scope: sc, research_eligible: sc === 'research', session_date: date,
+    provenance: sc === 'research' ? { dataset: 'test_full_v0', sha256: 'ab'.repeat(32), registry_sha256: 'cd'.repeat(32) } : { run_id: '1', commit: 'abcdef1234', registry: 'test', csv_sha256: '00ff' },
+    frames: sess.frames.map(f0 => toObs(f0, date, dci, sc)) });
+  const relabel = (p, sc) => { for (const o of [p, ...p.frames]) { o.data_scope = sc; o.research_eligible = sc === 'research'; } return p; };
+  const id0 = cat12[0].id, id1 = cat12[1].id;
+  const fakeRef = (days, rows) => ({ cols: ['n_ci', 'mean_ci'], days, rows });
+  RS = { manifest: { version: 'test_full_v0', dates: ['2031-06-03', '2031-06-04', '2031-06-07', '2031-06-08'] }, operational_allow: ['2031-06-04', '2031-06-05', '2031-06-06'], source: 'gói thử',
+    routes: cat12.map((c, i) => ({ id: c.id, label: `Đường thử ${i} · A→B`, road_name: c.road_name })),
+    ref: fakeRef({ weekday: 2, weekend: 2 }, { [`${id0}|16:00|weekday`]: [2, 0.4], [`${id1}|16:00|weekday`]: [0, null] }),
+    loo: { '2031-06-03': fakeRef({ weekday: 1, weekend: 2 }, { [`${id0}|16:00|weekday`]: [1, 0.2] }), '2031-06-04': fakeRef({ weekday: 1, weekend: 2 }, {}),
+      '2031-06-07': fakeRef({ weekday: 2, weekend: 1 }, {}), '2031-06-08': fakeRef({ weekday: 2, weekend: 1 }, {}) } };
+  S.rep.sessions.length = 0; S.rep.sessions.push(...keep.filter(s => scopeOf(s) === 'demo')); exCache.clear();
+  const nDemo = S.rep.sessions.length;
+  const adm = (p, o) => { try { return admitSession(p, o || 'embed').kind; } catch (e) { return 'REJECT: ' + e.message; } };
+  const r1 = mkObs('2031-06-03', 0, 'research'), r2 = mkObs('2031-06-04', 0.1, 'research'), r3 = mkObs('2031-06-07', 0.2, 'research'), op = mkObs('2031-06-05', 0.05, 'operational');
+  const ka = [r1, r2, r3, op].map(p => adm(p));
+  ok('nhận 3 phiên Research và 1 phiên Operational qua guard', ka.join() === 'added,added,added,added', ka.join(' | '));
+  const rj = (name, p, o) => { const k = adm(p, o); ok(`từ chối: ${name}`, k.startsWith('REJECT'), k); };
+  rj('Research ngoài lịch manifest', mkObs('2031-06-10', 0, 'research'));
+  rj('Operational ngoài danh sách ngày cho phép', mkObs('2031-06-09', 0, 'operational'));
+  rj('Operational trùng ngày Research', mkObs('2031-06-04', 0, 'operational'));
+  rj('đánh dấu Operational thành Research', relabel(mkObs('2031-06-06', 0, 'operational'), 'research'));
+  rj('một frame khác nhãn phiên', (() => { const p = mkObs('2031-06-06', 0, 'operational'); p.frames[3].data_scope = 'research'; p.frames[3].research_eligible = true; return p; })());
+  rj('trùng ID hàng ở frame đầu', (() => { const p = mkObs('2031-06-06', 0, 'operational'); p.frames[0].rows[1].segment_direction_id = p.frames[0].rows[0].segment_direction_id; return p; })());
+  rj('timezone UTC', (() => { const p = mkObs('2031-06-06', 0, 'operational'); p.timezone = 'UTC'; p.frames.forEach(f => { f.timezone = 'UTC'; }); return p; })());
+  rj('thiếu nhãn phạm vi', (() => { const p = mkObs('2031-06-06', 0, 'operational'); delete p.data_scope; p.frames.forEach(f => { delete f.data_scope; }); return p; })());
+  ok('tệp trùng phiên Research giống hệt: chỉ chọn lại', adm(clone(r1), 'file') === 'same');
+  rj('tệp trùng phiên Research khác nội dung', mkObs('2031-06-03', 0.3, 'research'), 'file');
+  rj('tệp Research rời ngoài gói đã kiểm', mkObs('2031-06-08', 0, 'research'), 'file');
+  ok('tệp Operational cùng ngày khác nội dung: thay phiên', adm(mkObs('2031-06-05', 0.06, 'operational'), 'file') === 'replaced');
+  ok('sau các lần từ chối: 3 Research, 1 Operational, mô phỏng giữ nguyên', scopeIdx('research').length === 3 && scopeIdx('operational').length === 1 && scopeIdx('demo').length === nDemo,
+    [scopeIdx('research').length, scopeIdx('operational').length, scopeIdx('demo').length].join('/'));
+  const opS = S.rep.sessions[scopeIdx('operational')[0]];
+  // Research: tham chiếu LOO, nhãn, trạng thái
+  setScope('research'); S.rep.si = S.rep.sessions.indexOf(r1); S.rep.idx = 0; $('r-session').dataset.n = ''; render();
+  const t = $('synth-txt').textContent;
+  ok('nhãn QUAN SÁT · RESEARCH FULL24 · không phải LIVE, trạng thái REPLAY', t.includes('RESEARCH FULL24') && t.includes('không phải LIVE') && !t.includes('SYNTHETIC') && displayState(curFrame()) === 'REPLAY', t);
+  S.mode = 'monitor'; S.hasProvider = true; S.conn = 'ok';
+  ok('frame REPLAY qua provider ở chế độ theo dõi: REPLAY, không LIVE', displayState(r1.frames[5]) === 'REPLAY' && displayState(Object.assign(clone(r1.frames[5]), { source_status: 'NO_DATA' })) === 'NODATA', displayState(r1.frames[5]));
+  S.mode = 'replay'; render();
+  const labs = catLabels(cat12);
+  ok('nhãn hướng lấy từ routes.json của gói, không tọa độ', labs.join() === RS.routes.map(r => r.label).join() && !$('dirs').textContent.includes('->') && !$('kpis').textContent.includes('->'), labs.slice(0, 2).join(' | '));
+  const h1 = refFor(curFrame(), id0), x0 = r1.frames[0].rows[0].congestion_index;
+  ok('Research: tham chiếu LOO, không gồm ngày đang xem', h1 && h1.kind === 'research' && h1.n === 1 && h1.mean === 0.2 && h1.label.includes('không gồm ngày này'), h1 && JSON.stringify(h1));
+  const c0 = document.querySelector(`.dir[data-id="${id0}"] .hist`).textContent, c1 = document.querySelector(`.dir[data-id="${id1}"] .hist`).textContent;
+  ok('thẻ hướng: TB LOO, Δ và % khi TB > 0', c0.includes('không gồm ngày này') && c0.includes('0,20') && c0.includes('Δ') && (x0 == null || c0.includes('%')), c0);
+  ok('thẻ hướng: thiếu tham chiếu → N/A, không 0', c1 === 'Tham chiếu cùng mốc: N/A', c1);
+  S.rep.si = S.rep.sessions.indexOf(r3); render();
+  ok('Research cuối tuần: LOO không có ô → N/A', refFor(curFrame(), id0) === null && document.querySelector(`.dir[data-id="${id0}"] .hist`).textContent.includes('N/A'));
+  // Operational: tham chiếu cố định 24 ngày
+  setScope('operational'); S.rep.si = S.rep.sessions.indexOf(opS); S.rep.idx = 0; render();
+  const ho = refFor(curFrame(), id0), co1 = document.querySelector(`.dir[data-id="${id1}"] .hist`).textContent;
+  ok('Operational: luôn so với tham chiếu cố định, không LOO', ho && ho.kind === 'operational' && ho.mean === 0.4 && ho.n === 2 && ho.label.includes('24 ngày'), ho && JSON.stringify(ho));
+  ok('Operational: n = 0 → N/A', co1.includes('N/A') && co1.includes('0/2'), co1);
+  ok('Operational: nhãn OPERATIONAL, research_eligible = false', $('synth-txt').textContent.includes('OPERATIONAL') && $('prov').textContent.includes('research_eligible = false'));
+  // % chỉ khi mẫu số > 0
+  ok('% : 0 so với 0 → null; 3 so với 2 → 50; thiếu → null', pctOf(0, 0) === null && pctOf(3, 2) === 50 && pctOf(null, 2) === null && pctOf(1, null) === null && pctOf(1, -1) === null);
+  // Tất cả dữ liệu hiện có
+  setScope('all');
+  const ea = explore(scopeIdx());
+  ok('Tất cả: 4 ngày thực, không gồm mô phỏng, khóa = 4 × 444', ea.days === 4 && ea.nr === 3 && ea.no === 1 && ea.keys === 4 * 444 && scopeIdx().every(i => scopeOf(S.rep.sessions[i]) !== 'demo'), JSON.stringify([ea.days, ea.keys]));
+  ok('Tất cả: gắn nhãn mô tả mở rộng', !$('explore').hidden && !$('ex-tag').hidden && $('synth-txt').textContent.includes('mô tả mở rộng') && !$('r-srcf').hidden);
+  S.rep.flt.operational = false; setScope('all');
+  ok('bộ lọc nguồn: bỏ Operational còn 3 ngày Research', scopeIdx().length === 3 && explore(scopeIdx()).days === 3);
+  S.rep.flt.operational = true; S.rep.flt.research = false; setScope('all');
+  ok('bộ lọc nguồn: bỏ Research còn 1 ngày Operational', scopeIdx().length === 1); S.rep.flt.research = true;
+  setScope('research');
+  ok('phạm vi Research: panel khám phá không gắn nhãn mở rộng', !$('explore').hidden && $('ex-tag').hidden && $('r-srcf').hidden);
+  setScope('demo'); ok('phạm vi Mô phỏng: ẩn panel khám phá', $('explore').hidden && scopeOf(curFrame()) === 'demo');
+  setScope('research'); S.rep.si = S.rep.sessions.indexOf(r1); render();
+  const pv = $('prov').textContent;
+  ok('bảng nguồn: dataset, sha256 và tệp LOO', pv.includes('dataset test_full_v0') && pv.includes('loo/2031-06-03.json') && pv.includes('research_eligible = true'), pv.slice(0, 160));
+  S.rep.idx = 36; render(); ok('Research 19:00: không NaN/undefined', !/NaN|undefined/.test(document.body.innerText));
+  // khôi phục
+  RS = realRS; S.rep.sessions.length = 0; S.rep.sessions.push(...keep); S.rep.flt = keepFlt; $('fixed').dataset.done = fixedDone || '';
+  setScope(keepScope); S.rep.idx = 0;
+  // ---------- gói Research Full24 thật (chỉ khi bản dựng có --research)
+  if (realRS) {
+    const nop = scopeIdx('operational').length, ex = sc => { setScope(sc); return explore(scopeIdx()); };
+    ok('nhúng đủ 24 phiên Research qua guard', scopeIdx('research').length === 24 && realRS.manifest.dates.length === 24, scopeIdx('research').length);
+    const er = ex('research');
+    ok('Research: 24 ngày, 10.656 khóa, CI 10.221, tốc độ 10.017, thời tiết 10.604', er.days === 24 && er.keys === 10656 && er.nci === 10221 && er.nsp === 10017 && er.nw === 10604,
+      [er.days, er.keys, er.nci, er.nsp, er.nw].join('/'));
+    const ea2 = ex('all');
+    ok(`Tất cả: ${24 + nop} ngày, ${(24 + nop) * 444} khóa, không gồm mô phỏng`, ea2.days === 24 + nop && ea2.keys === (24 + nop) * 444 && ea2.nr === 24 && ea2.no === nop, [ea2.days, ea2.keys].join('/'));
+    if (nop === 2) ok('Research + 14–15/12: 26 ngày, 11.544 khóa', ea2.days === 26 && ea2.keys === 11544 && ea2.byDay.filter(d => d.sc === 'operational').map(d => d.d).join() === '2026-12-14,2026-12-15');
+    const ci = d => S.rep.sessions.findIndex(s => s.session_date === d && scopeOf(s) === 'research');
+    setScope('research'); S.rep.si = ci('2026-11-26'); S.rep.idx = 0; render();
+    const f26 = curFrame(), cis = [...document.querySelectorAll('.dir .ci b')].map(b => b.textContent);
+    ok('26/11 16:00 NO_DATA: CI hiện “—”, không hiện 0', f26 && f26.source_status === 'NO_DATA' && cis.length === 12 && cis.every(x => x === '—') && $('k-ci').querySelector('.val').textContent === '—',
+      f26 && `${f26.source_status} · ${cis.join(',')} · ${$('k-ci').querySelector('.val').textContent}`);
+    let bad = []; for (let i = 0; i < 37; i++) { repSet(i); if (/NaN|undefined/.test(document.body.innerText)) bad.push(i); }
+    ok('26/11 phát lại 37 mốc: không NaN/undefined', !bad.length, bad.join());
+    const dR = '2026-12-01', fR = S.rep.sessions[ci(dR)].frames[20], hR = refFor(fR, cat12[0].id), L = realRS.loo[dR];
+    ok('Research 01/12: LOO loại đúng ngày, 23 ngày, 15 ngày thường', L && L.excluded_date === dR && L.dates === 23 && hR && hR.kind === 'research' && hR.days === 15 && hR.label.includes('không gồm ngày này'), hR && JSON.stringify(hR));
+    if (nop) {
+      const oS = S.rep.sessions[scopeIdx('operational')[0]], fO = oS.frames[20], hO = refFor(fO, cat12[0].id), dtO = dayType(oS.session_date);
+      const v = realRS.ref.rows[`${cat12[0].id}|${fO.time_slot}|${dtO}`];
+      ok('Operational: dùng tham chiếu cố định 24 ngày, không LOO', hO && hO.kind === 'operational' && hO.days === realRS.ref.days[dtO] && hO.mean === v[realRS.ref.cols.indexOf('mean_ci')], hO && JSON.stringify(hO));
+      const n0 = S.rep.sessions.length, base = clone(oS);
+      const rjr = (name, mut) => { const p = clone(base); mut(p); const k = adm(p, 'file'); ok(`gói thật · từ chối: ${name}`, k.startsWith('REJECT') && S.rep.sessions.length === n0, k); };
+      rjr('trùng ID hàng ở frame đầu', p => { p.frames[0].rows[1].segment_direction_id = p.frames[0].rows[0].segment_direction_id; });
+      rjr('đánh dấu Operational thành Research', p => relabel(p, 'research'));
+      rjr('timezone UTC', p => { p.timezone = 'UTC'; p.frames.forEach(f => { f.timezone = 'UTC'; }); });
+    }
+    render(); const fx = $('fixed').innerHTML, ft = $('fixed').textContent;
+    ok('panel cố định: số Full24 và bảng ML', !$('fixed').hidden && ft.includes(realRS.kpis.peak.find(r => r.metric === 'CI').time_slot) && ft.includes(fint(realRS.kpis.description.find(r => r.metric === 'CI').n)) && ft.includes(nfv(realRS.kpis.week.find(r => r.metric === 'CI').gap, 4)) && ft.includes(nfv(realRS.ml.rows.find(r => r.stage === 'Test' && r.scenario === 't_minus_5' && r.model === 'RF_selected').mae, 4)) && $('fx-ml-body').querySelectorAll('tr').length === 5, ft.slice(0, 200));
+    let same = true;
+    for (const sc of ['operational', 'all', 'research', 'demo', 'all']) { setScope(sc); if ($('fixed').innerHTML !== fx) same = false; }
+    S.rep.flt.research = false; setScope('all'); if ($('fixed').innerHTML !== fx) same = false; S.rep.flt.research = true; setScope('all');
+    ok('panel cố định không đổi khi đổi phạm vi hoặc bộ lọc', same);
+    setScope(keepScope);
   }
   const res = { pass: R.filter(x => x.ok).length, total: R.length, results: R };
   $('selftest-json').textContent = JSON.stringify(res); $('selftest-json').hidden = false;

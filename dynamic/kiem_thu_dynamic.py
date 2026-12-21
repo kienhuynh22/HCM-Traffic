@@ -1,4 +1,4 @@
-"""Kiểm thử Dynamic Dashboard: hợp đồng, provider HTTP, selftest trình duyệt và luồng đầu-cuối.
+"""Kiểm thử Dynamic Dashboard: hợp đồng, provider HTTP, selftest trình duyệt, tương tác DOM thật và luồng đầu-cuối.
 
     python dynamic/kiem_thu_dynamic.py --fixtures <ZIP dynamic_dashboard_Loc_v1 hoặc thư mục giải nén>
 
@@ -28,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hop_dong as hd  # noqa: E402
 import tao_demo  # noqa: E402
+import goi_nghien_cuu as gn  # noqa: E402
+import kiem_thu_tuong_tac as ktt  # noqa: E402
 
 OUT = HERE / "out"
 HTML = OUT / "dynamic_demo.html"
@@ -106,7 +108,7 @@ def cong_trong() -> int:
 
 
 class Provider:
-    def __init__(self, fixtures: Path, *args: str):
+    def __init__(self, fixtures: Path, *args: str, cho_s: float = 30):
         self.port = cong_trong()
         self.runtime = Path(tempfile.mkdtemp(prefix="dd_rt_"))
         env = dict(os.environ, PROVIDER_QUIET="1", PYTHONIOENCODING="utf-8")
@@ -116,7 +118,7 @@ class Provider:
         self.lines: list[str] = []
         threading.Thread(target=self._doc, daemon=True).start()
         t0 = time.time()
-        while time.time() - t0 < 30:
+        while time.time() - t0 < cho_s:
             if any(l.startswith("Mở:") for l in self.lines):
                 break
             if self.p.poll() is not None:
@@ -281,8 +283,13 @@ def chrome_dom(chrome: str, url: str, budget_ms: int, chan_mang: bool, shot: Pat
         args.append("--host-resolver-rules=MAP * ~NOTFOUND")
     args += ([f"--screenshot={shot}"] if shot else ["--dump-dom"]) + [url]
     try:
-        r = subprocess.run(args, capture_output=True, timeout=180)
-        return r.stdout.decode("utf-8", "replace")
+        for lan in range(2):  # Chrome headless đôi khi treo: dừng và thử lại một lần, không làm sập cả bộ kiểm thử
+            try:
+                r = subprocess.run(args, capture_output=True, timeout=180)
+                return r.stdout.decode("utf-8", "replace")
+            except subprocess.TimeoutExpired:
+                print(f"  (Chrome treo quá 180 s, lần {lan + 1}/2)", flush=True)
+        return ""
     finally:
         shutil.rmtree(prof, ignore_errors=True)
 
@@ -293,9 +300,8 @@ def text_nhin_thay(dom: str) -> str:
     return re.sub(r"\s+", " ", htmlmod.unescape(re.sub(r"<[^>]+>", " ", t)))
 
 
-def kiem_selftest(chrome: str) -> None:
-    N = "selftest trình duyệt"
-    dom = chrome_dom(chrome, HTML.as_uri() + "?test=1#selftest", 60000, True)
+def kiem_selftest(chrome: str, html: Path = HTML, N: str = "selftest trình duyệt") -> None:
+    dom = chrome_dom(chrome, html.as_uri() + "?test=1#selftest", 90000, True)
     m = re.search(r'<pre id="selftest-json"[^>]*>(.*?)</pre>', dom, re.S)
     if not ok(N, "trang file:// chạy selftest khi chặn mạng", bool(m)):
         return
@@ -347,7 +353,7 @@ def kiem_tinh() -> None:
     cfg = re.search(r'<script type="application/json" id="cfg">(.*?)</script>', s, re.S)
     nguon = "".join(p.read_text(encoding="utf-8") for p in HERE.glob("*.py") if p.name != Path(__file__).name) + (HERE / "khung_dynamic.html").read_text(encoding="utf-8")
     mau = re.compile(r"(?i)tomtom|api[_-]?key\s*[=:]|apikey|secret\s*[=:]|bearer\s+[a-z0-9]|AIza[0-9A-Za-z_-]{20}|sk-[A-Za-z0-9]{20}|ghp_[A-Za-z0-9]{20}")
-    hit = mau.findall((cfg.group(1) if cfg else "") + nguon)
+    hit = mau.findall(((cfg.group(1) if cfg else "") + nguon).replace("TomTom Traffic Flow", ""))  # chỉ bỏ dòng ghi nguồn
     ok(N, "không có khóa/token trong nguồn và dữ liệu nhúng", not hit, hit[:5])
     ok(N, "dữ liệu nhúng chỉ là SYNTHETIC", cfg is not None and '"source_mode":"LIVE"' not in cfg.group(1)
        and '"source_mode":"SYNTHETIC"' in cfg.group(1))
@@ -382,12 +388,164 @@ def kiem_quan_sat(goi: Path, chrome: str | None, routes: Path) -> None:
            and f"mốc {slot + 1}/37" in t and "->" not in t and "NaN" not in t and "undefined" not in t, t[:160])
 
 
+# ------------------------------------------------------------------ 8. Research Full24 + tích hợp
+def kiem_nghien_cuu(goi: Path, sessions: Path | None, chrome: str | None, routes: Path, fixtures: Path) -> None:
+    """Loader Research riêng: checksum, guard (bản sửa tạm trong bộ nhớ/thư mục tạm), số đếm, HTML tích hợp. Không ghi số liệu thô."""
+    N = "research"
+    main12 = hd.catalog_main12(routes)
+    rs = gn.doc_goi_nghien_cuu(goi, main12, tao_demo.doc_goi)
+    c = rs["counts"]
+    ok(N, "gói Research qua checksum + guard: 24 ngày, 10.656 khóa, CI 10.221, tốc độ 10.017, thời tiết 10.604",
+       (len(rs["sessions"]), c["keys"], c["ci"], c["speed"], c["weather"]) == (24, 10656, 10221, 10017, 10604), rs["moc"])
+    ok(N, "tham chiếu cố định 888 hàng; 24 tệp LOO, mỗi tệp loại đúng ngày và còn 23 ngày",
+       len(rs["ref"]["rows"]) == 888 and len(rs["loo"]) == 24
+       and all(v["excluded_date"] == d and v["dates"] == 23 for d, v in rs["loo"].items()))
+    ok(N, "KPI nghiên cứu và ML là bảng cố định", rs["kpis"]["fixed"] is True and rs["ml"]["fixed"] is True)
+
+    files, _ = tao_demo.doc_goi(goi)
+    tu_choi = (hd.LoiHopDong, SystemExit, KeyError, ValueError, TypeError)
+
+    def thu(ten: str, sua, sua_digest: bool = True) -> None:
+        f = dict(files)
+        sua(f)
+        if sua_digest:
+            man = json.loads(f["manifest.json"])
+            for n in man["digests"]:
+                if n in f:
+                    man["digests"][n] = hashlib.sha256(f[n]).hexdigest()
+            f["manifest.json"] = json.dumps(man).encode()
+        try:
+            gn.doc_goi_nghien_cuu(goi, main12, lambda _src: (f, "bản sửa tạm"))
+            ok(N, f"từ chối: {ten}", False, "loader đã nhận")
+        except tu_choi as e:
+            ok(N, f"từ chối: {ten}", True, e)
+
+    def sua_json(ten_tep: str, fn):
+        def _s(f):
+            o = json.loads(f[ten_tep])
+            fn(o)
+            f[ten_tep] = json.dumps(o, ensure_ascii=False).encode()
+        return _s
+
+    S1 = "sessions/2026-12-01.json"
+    thu("phiên sửa mà không cập nhật digest manifest", sua_json(S1, lambda o: o["frames"][5]["rows"][0].update(speed_kmh=1.0)), sua_digest=False)
+    thu("trùng ID hàng ở frame đầu", sua_json(S1, lambda o: o["frames"][0]["rows"][1].update(segment_direction_id=o["frames"][0]["rows"][0]["segment_direction_id"])))
+
+    def thanh_operational(o):
+        for x in [o, *o["frames"]]:
+            x.update(data_scope="operational", research_eligible=False)
+    thu("phiên Research đổi nhãn thành Operational", sua_json(S1, thanh_operational))
+
+    def utc(o):
+        for x in [o, *o["frames"]]:
+            x["timezone"] = "UTC"
+    thu("timezone UTC", sua_json(S1, utc))
+    thu("một frame khác nhãn phiên", sua_json(S1, lambda o: o["frames"][7].update(research_eligible=False)))
+    thu("manifest thiếu một ngày", sua_json("manifest.json", lambda o: o["dates"].remove("2026-12-01")))
+    thu("LOO ghi sai ngày bị loại", sua_json("loo/2026-12-01.json", lambda o: o.update(excluded_date="2026-12-02")))
+    thu("tham chiếu thiếu một hàng", sua_json("historical_reference.json", lambda o: o["rows"].pop()))
+    thu("KPI không khớp số đếm tính lại", sua_json("research_kpis.json", lambda o: o["description"][0].update(n=o["description"][0]["n"] + 1)))
+    thu("KPI không đánh dấu cố định", sua_json("research_kpis.json", lambda o: o.update(fixed=False)))
+    thu("thêm phiên ngoài manifest", lambda f: f.__setitem__("sessions/2026-11-23.json", f[S1]))
+    # P2-01: metadata ML sai hợp đồng sau checksum (digest đã cập nhật, fixed vẫn true)
+    ML = "ml_results.json"
+    thu("ML không đánh dấu cố định", sua_json(ML, lambda o: o.update(fixed=False)))
+    thu("ML stage dòng đầu = INVALID", sua_json(ML, lambda o: o["rows"][0].update(stage="INVALID")))
+    thu("ML unit = INVALID", sua_json(ML, lambda o: o.update(unit="INVALID")))
+    thu("ML trùng khóa stage × scenario × model", sua_json(ML, lambda o: o["rows"][1].update(
+        {k: o["rows"][0][k] for k in ("stage", "scenario", "model")})))
+    thu("ML thiếu một dòng (23/24)", sua_json(ML, lambda o: o["rows"].pop()))
+    thu("ML n của tập Test sai", sua_json(ML, lambda o: next(r for r in o["rows"] if r["stage"] == "Test").update(n=1571)))
+    thu("ML MAE âm", sua_json(ML, lambda o: o["rows"][2].update(mae=-0.01)))
+    thu("ML RMSE nhỏ hơn MAE", sua_json(ML, lambda o: o["rows"][3].update(rmse=o["rows"][3]["mae"] / 2)))
+    try:
+        gn.kiem_ml(rs["ml"])
+        ok(N, "bảng ML gốc qua kiểm metadata: unit CI, 24 khóa, n 3.148/2.349/1.570", True)
+    except tu_choi as e:
+        ok(N, "bảng ML gốc qua kiểm metadata: unit CI, 24 khóa, n 3.148/2.349/1.570", False, e)
+
+    tmp = Path(tempfile.mkdtemp(prefix="dd_rs_"))
+    try:
+        import zipfile
+        with zipfile.ZipFile(goi) as z:
+            z.extractall(tmp)
+        q = tmp / S1
+        q.write_bytes(q.read_bytes().replace(b'"16:00"', b'"16:00" ', 1))
+        try:
+            tao_demo.doc_goi(tmp)
+            ok(N, "từ chối: tệp sửa 1 byte sai SHA256SUMS", False)
+        except SystemExit as e:
+            ok(N, "từ chối: tệp sửa 1 byte sai SHA256SUMS", True, e)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    ids = {x["id"] for x in main12}
+    try:
+        tao_demo.doc_phien_quan_sat(goi, ids, rs["manifest"]["dates"])
+        ok(N, "loader Operational từ chối gói Research", False)
+    except tu_choi as e:
+        ok(N, "loader Operational từ chối gói Research", True, e)
+    if sessions:
+        try:
+            gn.doc_goi_nghien_cuu(sessions, main12, tao_demo.doc_goi)
+            ok(N, "loader Research từ chối gói Operational", False)
+        except tu_choi as e:
+            ok(N, "loader Research từ chối gói Operational", True, e)
+        obs, _ = tao_demo.doc_phien_quan_sat(sessions, ids, rs["manifest"]["dates"])
+        k = sum(len(f["rows"]) for p in obs for f in p["frames"])
+        ok(N, "Research + Operational 14–15/12: 26 ngày, 11.544 khóa, không trùng ngày",
+           len(rs["sessions"]) + len(obs) == 26 and c["keys"] + k == 11544
+           and not {p["session_date"] for p in obs} & set(rs["manifest"]["dates"]))
+    sai = []
+    for d, mong in [("2026-12-01", False), ("2026-12-16", False), ("2026-12-20", True), ("2026-12-24", True), ("2026-12-25", False)]:
+        try:
+            gn.kiem_ngay_van_hanh(d, rs["manifest"]["dates"])
+            if not mong:
+                sai.append(d)
+        except tu_choi:
+            if mong:
+                sai.append(d)
+    ok(N, "ngày Operational: chỉ 14–15, 20–24/12 và không trùng Research", not sai, sai)
+
+    html = OUT / "dynamic_tich_hop.html"
+    if not chrome or not html.exists():
+        ok(N, "HTML tích hợp (cần Chrome và out/dynamic_tich_hop.html)", False, "chưa dựng hoặc không có Chrome")
+        return
+    kiem_selftest(chrome, html, "selftest tích hợp")
+    ktt.kiem_tuong_tac(chrome, html, ok, "tương tác tích hợp", OUT, ("research", "operational", "all") if sessions else ("research",))
+    for q, can in [("scope=research&date=2026-11-26&slot=0", ["RESEARCH FULL24", "Kết quả nghiên cứu Full24", "Cố định"]),
+                   ("scope=research&date=2026-12-01&slot=21", ["không gồm ngày này", "Khám phá theo phạm vi · Research"]),
+                   ("scope=all&slot=21", ["Mô tả mở rộng", "Tất cả hiện có (26)" if sessions else "Tất cả hiện có"]),
+                   *([("scope=operational&date=2026-12-14&slot=21", ["OPERATIONAL", "Research 24 ngày", "research_eligible = false"])] if sessions else [])]:
+        t = text_nhin_thay(chrome_dom(chrome, html.as_uri() + "?" + q, 20000, True))
+        ok(N, f"file:// chặn mạng, {q}: nhãn đúng, không LIVE/SYNTHETIC/tọa độ/NaN",
+           all(x in t for x in can) and "không phải LIVE" in t and "SYNTHETIC DEMO" not in t and "->" not in t
+           and "NaN" not in t and "undefined" not in t, [x for x in can if x not in t] or t[:160])
+    if sessions:
+        pv = Provider(fixtures, "--research", str(goi), "--sessions", str(sessions), "--routes", str(routes), "--replay-date", "2026-12-14",
+                      "--interval", "1", "--stop-after", "3", "--wait-viewer", cho_s=180)
+        try:
+            dom = chrome_dom(chrome, f"http://127.0.0.1:{pv.port}/?poll=0.5", 90000, False)
+            t = text_nhin_thay(dom)
+            nhan = list(reversed(re.findall(r"Nhận 2026-12-14 (\d\d:\d\d)", t)))  # nhật ký mới nhất ở trên
+            pill = re.findall(r'class="state st-(\w+)"', dom)
+            ok(N, "provider phát phiên 14/12 qua HTTP: nhận 16:00 → 16:05 theo thứ tự",
+               len(nhan) >= 2 and nhan == list(hd.SLOTS[:len(nhan)]), nhan)
+            ok(N, "chế độ theo dõi: trạng thái REPLAY, nhãn OPERATIONAL, không LIVE", len(pill) == 1 and pill[0] in ("REPLAY", "NODATA")
+               and "OPERATIONAL" in t and "không phải LIVE" in t and "Từ chối" not in t, pill)
+            st = json.loads(pv.get("/api/v1/status")[2])
+            ok(N, "/api/v1/status ghi REPLAY quan sát, không LIVE", st["source_mode"] == "REPLAY" and "không phải LIVE" in st["stream"]["note"], st["stream"])
+        finally:
+            pv.dong()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--fixtures", required=True, type=Path)
     ap.add_argument("--bo-trinh-duyet", action="store_true", help="bỏ phần Chrome headless")
     ap.add_argument("--sessions", type=Path, default=None, help="gói phiên quan sát riêng (tùy chọn, cần đã dựng out/dynamic_quan_sat.html)")
     ap.add_argument("--routes", type=Path, default=HERE.parent / "analysis" / "phase1" / "routes.json")
+    ap.add_argument("--research", type=Path, default=None, help="gói Research Full24 (tùy chọn, cần đã dựng out/dynamic_tich_hop.html)")
     a = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
@@ -402,11 +560,14 @@ def main() -> None:
     if chrome:
         print("4. Selftest trình duyệt"); kiem_selftest(chrome)
         print("5. Replay offline"); kiem_offline(chrome)
+        print("5b. Tương tác DOM thật (chuột, bàn phím)"); ktt.kiem_tuong_tac(chrome, HTML, ok, "tương tác demo", pham_vi=())
         print("6. Đầu-cuối qua provider"); kiem_dau_cuoi(chrome, a.fixtures)
     else:
         print("Bỏ phần trình duyệt (không tìm thấy Chrome hoặc --bo-trinh-duyet)")
     if a.sessions:
         print("7. Phiên quan sát"); kiem_quan_sat(a.sessions, chrome, a.routes)
+    if a.research:
+        print("8. Research Full24 + tích hợp"); kiem_nghien_cuu(a.research, a.sessions, chrome, a.routes, a.fixtures)
     n_ok = sum(r["ok"] for r in KQ)
     OUT.mkdir(exist_ok=True)
     (OUT / "kiem_thu_dynamic.json").write_text(json.dumps({
