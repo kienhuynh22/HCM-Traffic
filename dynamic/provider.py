@@ -211,6 +211,7 @@ def main() -> None:
     ap.add_argument("--no-build", action="store_true", help="dùng lại dynamic/out/dynamic_demo.html đã dựng (chỉ bản demo)")
     ap.add_argument("--research", type=Path, default=None, help="gói Research Full24 (dựng dynamic_tich_hop.html, chỉ nội bộ)")
     ap.add_argument("--sessions", type=Path, default=None, help="gói phiên Operational đã QC (chỉ nội bộ)")
+    ap.add_argument("--noi-dung", type=Path, default=None, help="gói nội dung Phase 5 (panel phát hiện đã duyệt, cần --research)")
     ap.add_argument("--replay-date", default=None,
                     help="phát lần lượt 37 frame của phiên quan sát ngày này (Research hoặc Operational) dưới nhãn REPLAY, không phải LIVE")
     a = ap.parse_args()
@@ -228,7 +229,7 @@ def main() -> None:
     out = HERE / "out" / ("dynamic_tich_hop.html" if a.research else "dynamic_quan_sat.html" if a.sessions else "dynamic_demo.html")
     ids = None
     if that:
-        b = tao_demo.build(a.fixtures, a.routes, out, sessions=a.sessions, research=a.research)
+        b = tao_demo.build(a.fixtures, a.routes, out, sessions=a.sessions, research=a.research, noi_dung=a.noi_dung)
         nguon, replay, latest = b["nguon"], b["replay"], b["latest"]
         print(f"Dựng trang tích hợp: {out.name} · sha256 {b['sha256'][:16]}… · chứa dữ liệu thật, chỉ dùng nội bộ")
         if a.replay_date:

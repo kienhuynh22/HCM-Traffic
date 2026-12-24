@@ -106,3 +106,34 @@ Tab **Mô hình (CV train)**:
 - Tab EDA chỉ nhúng hình trong gói phase2b_A đã kiểm checksum.
 - Điểm mô hình là CV train với độ trễ mô phỏng, không phải kết quả validation, test hay vận hành thời gian thực.
 - Nguồn: TomTom Orbis, Open-Meteo và © OpenStreetMap contributors.
+
+# Dashboard tĩnh dự phòng Full24 (Phase 6B)
+
+Bản dự phòng bắt buộc cho buổi báo cáo khi dashboard động gặp sự cố. Một tệp HTML tự chứa, mở đúp offline, không cần Python, provider hay CDN. Chỉ hiển thị `research_full24_v1`: 24 ngày × 12 hướng × 37 mốc = 10.656 khóa. Không có phiên vận hành, dữ liệu mô phỏng hay kết luận sơ bộ trên train. Bản v2 ở trên giữ nguyên.
+
+| File | Vai trò | Commit |
+|---|---|---|
+| `tao_dashboard_full24.py` | Đọc ba gói, kiểm SHA256SUMS từng gói và hợp đồng Research (dùng lại `dynamic/goi_nghien_cuu.py`), nhúng lưới khóa và bảng đã duyệt | Có |
+| `khung_dashboard_full24.html` | Template sạch, không chứa dữ liệu | Có |
+| `kiem_thu_full24.py` | Kiểm thử Chrome/Edge headless thật qua DevTools: hai viewport, chặn mạng, chuột và bàn phím thật | Có |
+| `dashboard_static_full24.html` | Sản phẩm dựng, **nhúng dữ liệu từng khóa** | **Không**, chỉ gửi riêng |
+
+```powershell
+.\.venv-dashboard\Scripts\python dashboard\tao_dashboard_full24.py --full24 ..\phase5_Loc_dashboard_full24_v1.zip `
+  --noi-dung ..\phase5_Loc_research_content_v1.zip --goi-6b ..\phase6b_Loc_dashboard_report_v2.zip --out <thư mục riêng>\dashboard_static_full24.html
+.\.venv-dashboard\Scripts\python dashboard\kiem_thu_full24.py <thư mục riêng>\dashboard_static_full24.html --anh <thư mục ảnh> --log <tệp json>
+```
+
+Nội dung theo thứ tự ưu tiên hình của Phase 6B:
+
+1. **Tổng quan và dữ liệu thiếu:** phát hiện chính, tỷ lệ thiếu theo hướng × ngày, mặt nạ hợp lệ và lý do thiếu, lọc phiên đủ loại 7.720/9.940 khóa chung và làm lệch CI, tốc độ, thành phần hướng.
+2. **Theo giờ và hướng:** CI và km/h theo 37 mốc với cửa sổ 17:45–18:00 và đỉnh 17:55, đỉnh từng ngày, xếp hạng 12 hướng (Trương Định top 3 23/24 ngày), cặp Nguyễn Oanh +0,056 CI, heatmap hướng × mốc.
+3. **Cuối tuần và mưa:** CI −9,96%, tốc độ +6,35% trên mẫu chính, khoảng bootstrap, LOO, seed và cách giữ mẫu tách riêng; mưa gộp so với cân bằng ô, thành phần mẫu, không suy luận nhân quả.
+4. **Tương quan và ML:** Pearson, Spearman, phụ thuộc thời gian, hạ tầng ở mức thăm dò; bảng ML cố định OOF, kiểm định, kiểm tra × t − 5, t − 10.
+
+Quy tắc:
+
+- Bộ lọc ngày và hướng chỉ đổi KPI và các khung có nhãn **Theo bộ lọc**. Khung **Cố định · Full24** (kết luận, bootstrap, ML) lấy nguyên từ bảng đã duyệt, không đổi theo bộ lọc.
+- Không bootstrap, suy luận hay tính kết quả mới trong trang. Phép tính duy nhất là mô tả (trung bình, trung vị, đếm) của các khóa đang chọn.
+- Ô thiếu giữ null: đồ thị để khoảng trống, KPI ghi N/A, không thay bằng 0.
+- Tab **Đối chiếu KPI** tính lại từ 10.656 khóa và so với bảng 5A/5B/6B (67 phép, sai số 1e−9). Kỳ vọng 67/67 đạt.

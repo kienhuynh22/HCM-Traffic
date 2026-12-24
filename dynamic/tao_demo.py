@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import hop_dong as hd  # noqa: E402
 import goi_nghien_cuu as gn  # noqa: E402
+import phat_hien as ph  # noqa: E402
 
 ZIP_SHA_DA_CAP = "50db57d95fb5f9116e2ba5be3495d9a49a33f2c1751d1f325f1660909a4e55a7"  # theo DYNAMIC_DASHBOARD.md
 CAN = ["fixtures/replay_session.json", "fixtures/historical_reference.json", "fixtures/latest_complete.json",
@@ -99,7 +100,7 @@ def git_head() -> str:
 
 
 def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Path | None = None,
-          research: Path | None = None) -> dict:
+          research: Path | None = None, noi_dung: Path | None = None) -> dict:
     """Kiểm gói fixture, dựng HTML tự chứa. Trả thông tin dùng lại cho provider."""
     from plotly.offline import get_plotlyjs  # chỉ cần khi dựng
 
@@ -121,19 +122,33 @@ def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Pat
         rs = gn.doc_goi_nghien_cuu(research, main12, doc_goi) if research else None
     except hd.LoiHopDong as e:
         raise SystemExit(f"Gói Research bị từ chối: {e}") from None
+    ins, ins_moc = None, None
+    if noi_dung:
+        if not rs:
+            raise SystemExit("--noi-dung cần --research (panel phát hiện chỉ đi cùng Research Full24)")
+        if not noi_dung.is_file() or hashlib.sha256(noi_dung.read_bytes()).hexdigest() != ph.NOI_DUNG_SHA256:
+            raise SystemExit(f"Gói nội dung {noi_dung.name} khác SHA-256 đã ghim trong PHASE_5.md (chờ Kiên)")
+        nd_files, ins_moc = doc_goi(noi_dung, ph.NOI_DUNG_SHA256)
+        try:
+            ins = ph.doc_phat_hien(nd_files, rs["kpis"])
+        except (hd.LoiHopDong, KeyError, ValueError) as e:
+            raise SystemExit(f"Panel phát hiện bị từ chối: {e}") from None
     obs, obs_moc = doc_phien_quan_sat(sessions, {c["id"] for c in main12}, rs and rs["manifest"]["dates"]) if sessions else ([], None)
 
     cfg = {
         "catalogs": {"DEMO": demo, "main12": main12},
         "sessions": (rs["sessions"] if rs else []) + obs + [dict(replay, label="fixture replay_session (SYNTHETIC)")],
         "research": None if not rs else {k: rs[k] for k in ("ref", "loo", "kpis", "ml", "routes", "manifest", "counts")}
-        | {"source": rs["moc"], "operational_allow": list(gn.NGAY_VAN_HANH)},
+        | {"source": rs["moc"], "operational_allow": list(gn.NGAY_VAN_HANH)}
+        # Chỉ thêm khóa khi có gói nội dung: giữ khối research trùng hash FROZEN của operational_sync (Kiên)
+        | ({"insights": ins} if ins else {}),
         "historical": hist,
         "poll_seconds": max(30, min(60, poll)),
         "build": {"built_from": f"dynamic/tao_demo.py @ {git_head()} · {datetime.now().astimezone().strftime('%d/%m/%Y %H:%M')}",
                   "fixtures": nguon,
                   **({"observed": f"Operational {', '.join(p['session_date'] for p in obs)} từ {obs_moc}"} if obs else {}),
-                  **({"research": f"Research {len(rs['sessions'])} ngày từ {rs['moc']}"} if rs else {})},
+                  **({"research": f"Research {len(rs['sessions'])} ngày từ {rs['moc']}"} if rs else {}),
+                  **({"insights": f"Phát hiện đã duyệt từ {ins_moc}"} if ins else {})},
     }
     js = json.dumps(cfg, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = (HERE / "khung_dynamic.html").read_text(encoding="utf-8")
@@ -142,7 +157,7 @@ def build(fixtures: Path, routes: Path, out: Path, poll: int = 60, sessions: Pat
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_bytes(html.encode("utf-8"))
     return {"out": out, "nguon": nguon, "replay": replay, "historical": hist, "latest": latest, "observed": obs, "observed_src": obs_moc,
-            "research": rs,
+            "research": rs, "insights": ins,
             "sha256": hashlib.sha256(out.read_bytes()).hexdigest()}
 
 
@@ -157,17 +172,21 @@ def main() -> None:
                     help="gói Research Full24 riêng (phase5_Loc_dashboard_full24_v1). HTML ra chứa dữ liệu thật: chỉ dùng nội bộ")
     ap.add_argument("--sessions", type=Path, default=None,
                     help="gói phiên quan sát riêng (ZIP/thư mục có sessions/*.json). HTML ra chứa dữ liệu thật: chỉ dùng nội bộ")
+    ap.add_argument("--noi-dung", type=Path, default=None,
+                    help="gói nội dung phase5_Loc_research_content_v1.zip (SHA-256 ghim): thêm panel phát hiện EDA đã duyệt, cần --research")
     ap.add_argument("--poll", type=int, default=60, help="chu kỳ poll mặc định (giây, 30–60 theo kiến trúc)")
     a = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
         s.reconfigure(encoding="utf-8")
     out = a.out or HERE / "out" / ("dynamic_tich_hop.html" if a.research else "dynamic_quan_sat.html" if a.sessions else "dynamic_demo.html")
-    b = build(a.fixtures, a.routes, out, a.poll, a.sessions, a.research)
+    b = build(a.fixtures, a.routes, out, a.poll, a.sessions, a.research, a.noi_dung)
     print(f"Fixture: {b['nguon']}")
     if b["research"]:
         c = b["research"]["counts"]
         print(f"Research {len(b['research']['sessions'])} ngày · {c['keys']} khóa · CI {c['ci']} · tốc độ {c['speed']} · thời tiết {c['weather']}"
               f" · tham chiếu 888 hàng + {len(b['research']['loo'])} LOO · {b['research']['moc']}")
+    if b["insights"]:
+        print(f"Phát hiện đã duyệt: {sum(len(g['dong']) for g in b['insights']['nhom'])} dòng trong {len(b['insights']['nhom'])} nhóm")
     for p in b["observed"]:
         m = [sum(r["quality_flags"]["valid_ci"] for r in f["rows"]) for f in p["frames"]]
         print(f"Phiên quan sát {p['session_date']}: 37 mốc hợp lệ · CI hợp lệ {sum(m)}/444 · run {p['provenance'].get('run_id')} · {b['observed_src']}")

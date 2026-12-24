@@ -92,11 +92,11 @@ class _WS:
 class TrinhDuyet:
     """Một tab Chrome/Edge headless, viewport cố định, chặn mạng ngoài; mở qua DevTools với cổng ngẫu nhiên."""
 
-    def __init__(self, chrome: str, w: int, h: int):
+    def __init__(self, chrome: str, w: int, h: int, loopback: bool = False):
         self.prof = tempfile.mkdtemp(prefix="dd_cdp_")
         self.p = subprocess.Popen([chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
                                    f"--user-data-dir={self.prof}", "--remote-debugging-port=0", f"--window-size={w},{h}",
-                                   "--host-resolver-rules=MAP * ~NOTFOUND", "about:blank"],
+                                   "--host-resolver-rules=MAP * ~NOTFOUND" + (", EXCLUDE 127.0.0.1" if loopback else ""), "about:blank"],
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         f, het = Path(self.prof) / "DevToolsActivePort", time.time() + 60
         while not (f.exists() and f.read_text().strip()):
@@ -228,6 +228,7 @@ def kiem_tuong_tac(chrome: str, html: Path, ok, nhom: str, anh_dir: Path | None 
             q = f"?scope={pham_vi[0]}&slot=0" if pham_vi else ""
             b.mo(html.as_uri() + q, SAN_SANG)
             tt = lambda: b.js(TRANG_THAI)  # noqa: E731
+            khoa0 = b.js(KHOA_CO_DINH)
             for sc in (pham_vi or ("",)):
                 if sc:
                     b.bam(css=f'#r-scope button[data-v="{sc}"]')
@@ -319,10 +320,112 @@ def kiem_tuong_tac(chrome: str, html: Path, ok, nhom: str, anh_dir: Path | None 
                 t = tt()
                 ok(N, "quay lại Research sau Tất cả: End → 13/12", t["scope"] == "research" and t["date"] == "2026-12-13" and _khop(t),
                    t["date"])
+            khoa1 = b.js(KHOA_CO_DINH)
+            ok(N, "panel cố định (Full24, ML, phát hiện đã duyệt) không đổi sau mọi thao tác phạm vi, ngày, mốc",
+               khoa1 == khoa0 and (not pham_vi or pham_vi[0] != "research" or (khoa0["fixed"] > 200 and khoa0["shown"])),
+               {k: (khoa0[k], khoa1[k]) for k in ("fixed", "ins", "shown")})
         except Exception as e:  # noqa: BLE001 — một lỗi giao tiếp không được làm sập cả bộ kiểm thử
             ok(N, "kịch bản tương tác chạy hết", False, f"{type(e).__name__}: {e}")
         finally:
             b.dong()
+
+
+KHOA_CO_DINH = """(() => { const f = document.getElementById('fixed'), i = document.getElementById('insights');
+  return { fixed: f.textContent.length, ins: i ? i.textContent.length : 0, text: f.textContent + '|' + (i ? i.textContent : ''),
+           shown: !f.hidden }; })()"""
+
+
+def nhap_tep(b: "TrinhDuyet", path: Path) -> None:
+    """Chọn tệp cho <input type=file id=r-file> qua DevTools (như người dùng chọn trong hộp thoại); trình duyệt tự phát change."""
+    doc = b.goi("DOM.getDocument", depth=1)["root"]["nodeId"]
+    node = b.goi("DOM.querySelector", nodeId=doc, selector="#r-file")["nodeId"]
+    b.goi("DOM.setFileInputFiles", files=[str(path)], nodeId=node)
+
+
+def kiem_nhap_tep(chrome: str, html: Path, ok, nhom: str, hop_le: Path, sai: list[tuple[str, Path]]) -> None:
+    """Nhập JSON phiên Operational bằng ô chọn tệp thật: tệp hợp lệ chuyển sang Operational đúng ngày; tệp sai bị từ chối,
+    trạng thái đang xem giữ nguyên."""
+    for w, h in VIEWPORTS:
+        N = f"{nhom} {w}×{h}"
+        try:
+            b = TrinhDuyet(chrome, w, h)
+        except Exception as e:  # noqa: BLE001
+            ok(N, "mở Chrome/Edge qua DevTools", False, e)
+            continue
+        try:
+            b.mo(html.as_uri() + "?scope=research&date=2026-12-01&slot=21", SAN_SANG)
+            log = lambda: b.js("document.getElementById('log').textContent")  # noqa: E731
+            for ten, tep in sai:
+                t0 = b.js(TRANG_THAI); n0 = log().count("Tệp phiên bị từ chối")
+                nhap_tep(b, tep); time.sleep(0.8)
+                t1 = b.js(TRANG_THAI)
+                ok(N, f"nhập tệp sai ({ten}) → từ chối, giữ nguyên phiên đang xem",
+                   log().count("Tệp phiên bị từ chối") == n0 + 1 and (t1["scope"], t1["date"], t1["idx"]) == (t0["scope"], t0["date"], t0["idx"])
+                   and _khop(t1), (t1["scope"], t1["date"], t1["idx"]))
+            d = hop_le.stem
+            nhap_tep(b, hop_le); time.sleep(0.8)
+            t2 = b.js(TRANG_THAI)
+            pill = b.js("document.getElementById('state').className")
+            ok(N, f"nhập tệp Operational {_dmy(d)} → phạm vi Operational, ngày {_dmy(d)} 16:00, REPLAY, không LIVE",
+               t2["scope"] == "operational" and t2["date"] == d and t2["idx"] == 0 and _khop(t2) and "st-REPLAY" in pill
+               and (f"Phiên {_dmy(d)} đã có, chọn lại" in log() or f"phiên Operational {_dmy(d)} từ tệp" in log()),
+               (t2["scope"], t2["date"], pill))
+        except Exception as e:  # noqa: BLE001
+            ok(N, "kịch bản nhập tệp chạy hết", False, f"{type(e).__name__}: {e}")
+        finally:
+            b.dong()
+
+
+def kiem_mat_ket_noi(chrome: str, mo_provider, ok, nhom: str, anh_dir: Path | None = None) -> None:
+    """Provider loopback thật: trang đang theo dõi → dừng tiến trình provider → trang báo OFFLINE, giữ frame tốt gần nhất,
+    không LIVE, không NaN → chạy lại provider cùng cổng (mốc mới hơn) → trang tự nối lại và nhận frame mới, không reload.
+    mo_provider(port, *args) trả đối tượng có .dong(); port None = chọn cổng trống."""
+    for w, h in VIEWPORTS:
+        N, vp = f"{nhom} {w}×{h}", f"{w}x{h}"
+        pv = pv2 = b = None
+        try:
+            pv = mo_provider(None, "--interval", "1", "--stop-after", "3")
+            port = pv.port
+            b = TrinhDuyet(chrome, w, h, loopback=True)  # chỉ mở 127.0.0.1, mọi host khác vẫn bị chặn
+            b.mo(f"http://127.0.0.1:{port}/?poll=0.5", "typeof S !== 'undefined' && S.mon.current && S.mon.current.time_slot === '16:10'", 30)
+            g = lambda: b.js("""(() => ({ st: document.getElementById('state').className, conn: S.conn, err: S.errCount,
+              slot: document.getElementById('m-slot').textContent, ver: S.mon.current && S.mon.current.data_version,
+              log: document.getElementById('log').textContent, kpis: document.getElementById('kpis').innerText }))()""")  # noqa: E731
+            a = g()
+            ok(N, "đang theo dõi provider: nhận 16:00 → 16:10, không LIVE (SYNTHETIC)", a["slot"] == "16:10" and "st-LIVE" not in a["st"]
+               and a["conn"] == "ok", a["st"])
+            pv.dong(); pv = None
+            het = time.time() + 15
+            while time.time() < het and "st-OFFLINE" not in g()["st"]:
+                time.sleep(0.2)
+            time.sleep(1.5)
+            c = g()
+            ok(N, "dừng provider → OFFLINE · mất kết nối, giữ frame 16:10, có giãn cách thử lại, không NaN/undefined",
+               "st-OFFLINE" in c["st"] and c["conn"] == "offline" and c["err"] >= 1 and c["slot"] == "16:10" and c["ver"] == a["ver"]
+               and "Không kết nối được provider" in c["log"] and "NaN" not in c["kpis"] and "undefined" not in c["kpis"],
+               {k: c[k] for k in ("st", "conn", "err", "slot")})
+            if anh_dir and w == 1366:
+                b.anh(anh_dir / f"mat_ket_noi_{vp}.png")
+            pv2 = mo_provider(port, "--interval", "1", "--start", "5", "--stop-after", "2")
+            het = time.time() + 60
+            while time.time() < het:
+                d = g()
+                if d["conn"] == "ok" and d["slot"] in ("16:25", "16:30"):
+                    break
+                time.sleep(0.3)
+            d = g()
+            ok(N, "chạy lại provider cùng cổng → tự nối lại không reload, nhận mốc mới hơn (16:25/16:30), hết OFFLINE, không LIVE, không từ chối",
+               d["conn"] == "ok" and d["err"] == 0 and d["slot"] in ("16:25", "16:30") and "st-OFFLINE" not in d["st"]
+               and "st-LIVE" not in d["st"] and f"Nhận 2031-06-02 {d['slot']}" in d["log"] and "Từ chối" not in d["log"],
+               {k: d[k] for k in ("st", "conn", "err", "slot")})
+            if anh_dir and w == 1366:
+                b.anh(anh_dir / f"noi_lai_{vp}.png")
+        except Exception as e:  # noqa: BLE001
+            ok(N, "kịch bản mất/nối lại provider chạy hết", False, f"{type(e).__name__}: {e}")
+        finally:
+            for x in (b, pv, pv2):
+                if x:
+                    x.dong()
 
 
 def main() -> None:
