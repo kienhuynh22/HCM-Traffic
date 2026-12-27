@@ -1,0 +1,9 @@
+# Sản phẩm dựng nhúng dữ liệu, bằng chứng kiểm thử và frame đang phát: không commit
+out/
+runtime/
+__pycache__/
+*.html
+!khung_dynamic.html
+*.zip
+*.json
+fixtures/

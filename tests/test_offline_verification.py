@@ -741,9 +741,20 @@ class TestOfflinePipelineVerification(unittest.TestCase):
         self.assertIn("schedule", triggers)
         self.assertIn("workflow_dispatch", triggers)
 
-        # Cron verification: 40 8 * * * (08:40 UTC = 15:40 ICT)
+        # Cron verification: December operational window (08:40 UTC = 15:40 ICT)
         schedules = triggers["schedule"]
-        self.assertTrue(any(s.get("cron") == "40 8 * * *" for s in schedules))
+        self.assertEqual(schedules, [{"cron": "40 8 20-24 12 *"}])
+        capture = wf["jobs"]["capture"]
+        self.assertEqual(capture["needs"], "window")
+        self.assertEqual(capture["if"], "needs.window.outputs.allowed == 'true'")
+        from scripts.operational_window import allowed, ICT
+        for year, day, hour, expected in [
+            (2026, 19, 15, False), (2026, 20, 15, True),
+            (2026, 24, 15, True), (2026, 24, 16, False),
+            (2026, 25, 15, False), (2027, 21, 15, False),
+        ]:
+            stamp = datetime(year, 12, day, hour, 40, tzinfo=ICT)
+            self.assertEqual(allowed(stamp, "schedule", {}), expected)
 
         # Concurrency verification: single job in group capture-13paths, no cancel
         concurrency = wf.get("concurrency", {})
