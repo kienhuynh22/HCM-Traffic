@@ -33,4 +33,6 @@ The [Actions definition](../.github/workflows/capture_13paths.yml) uses schedule
 
 Reference rows use direction, time slot and day type. Each metric has its own valid count, mean, median and quartiles. Leave percentage differences undefined for a missing or zero baseline. These summaries serve descriptive replay only. The model's historical features stay frozen.
 
-The [dynamic source revision](https://github.com/Banhloc/HCM-Traffic/tree/823f440c745ede29dd62f6ae7c7bda3b002a78a4/dynamic) accepts observed operational packages through its operational importer. The research package requires a separate loader that preserves research eligibility. The Python validator accepted both session types. The combined interface still needs offline, network-failure and replay checks. Keep the synthetic demonstration separate and leave research and model results unchanged when filters change.
+The [replay builder](../dynamic/tao_demo.py) loads research and operational packages through separate contracts. The [local adapter](operational_sync.md) verifies the encrypted artifact and builds a new generation before switching CURRENT. A failed check leaves the prior generation available. The last verified replay covered 24 research days and six additional dates (14, 15 and 21–24 December). Synthetic demonstrations stay separate.
+
+![Chronological study and private replay](assets/system_architecture.svg)

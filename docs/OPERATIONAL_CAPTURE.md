@@ -1,5 +1,7 @@
 # Operational dashboard collection · December 2026
 
+> Historical setup only. Actions capture is disabled and the Worker has no production schedules. Deploying local configuration could restore triggers. Do not deploy or dispatch to review the project.
+
 Only master in kienhuynh22/HCM-Traffic may start the guarded job. Schedule 08:40 UTC on December 20–24. The ICT window gate also checks the year 2026 and 15:30 ≤ start < 16:00. A delayed or missed run is not backfilled. The job rechecks before collection. Dispatch accepts the automated production contract only, with no bootstrap or import. Do not dispatch or rerun earlier revisions, which lack this guard. Restrict Actions write access to trusted maintainers. After the last job disable Capture 13 Paths in Actions. The workflow does not disable itself.
 
 Check billing and shared account allowances before enabling. Keep the existing ledger, checkpoint and concurrency group. No pilots or overlapping local jobs. If state cannot be verified, stop and investigate. No changes to Cloudflare are required.

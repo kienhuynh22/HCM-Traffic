@@ -1,134 +1,121 @@
-# HCM Traffic
+# HCM Traffic | Urban congestion analytics and forecasting
 
-**Urban Traffic Congestion Analysis and Short-Term Forecasting in Ho Chi Minh City**
+When should a commuter expect the slowest stretch of the afternoon in Ho Chi Minh City?
+We studied eight roads over 24 afternoons and tested how well a model could predict congestion 15 minutes ahead.
 
-## Project overview
+**17:55** was the peak of the average profile. Weekend congestion averaged **9.96% lower** than on weekdays.
+A random forest cut mean absolute error by **3.89%** against a hybrid baseline on four held-out days.
 
-When does congestion peak, how does it differ between weekdays and weekends, and how well can we forecast it 15 minutes ahead?
-This DS111 project combines TomTom traffic observations, OpenStreetMap road attributes and Open-Meteo weather data.
-We studied 12 directions across eight roads over 24 afternoons.
+**Status** · Research complete. Automated collection is paused. Historical replay runs locally with authorized data.
+There is no live inference service.
 
-Weekend congestion averaged **9.96% lower** in this sample.
-A random forest reduced mean absolute error by **3.89%** against a hybrid baseline on four held-out days.
+[Findings](docs/results.md) · [Architecture](docs/architecture.md) · [Methods](docs/methodology.md) · [Field dictionary](docs/data_dictionary.md) · [Reproduction guide](docs/reproducibility.md)
 
-[Study methods](docs/methodology.md) · [Dashboard access](#interactive-dashboard) · [Documentation](docs/README.md)
+## What the team built
 
-| Project highlights | Scope |
-|---|---|
-| Collection | 37 five-minute slots per afternoon, 16:00–19:00 ICT |
-| Research sample | 10,656 scheduled direction–time keys |
-| Statistical analysis | Day-balanced contrasts and a stratified day bootstrap |
-| Forecasting | Expanding-window cross-validation and chronological evaluation |
-| Delivery | Offline replay, historical comparisons and fixed research summaries |
+- A budgeted collector that matches TomTom traffic observations to directed road geometry and joins weather data.
+- A quality pipeline that makes missing readings visible and keeps measurement eligibility separate by metric.
+- A chronological forecasting benchmark, with a recorded selection decision and a single final test.
+- Two offline interfaces for exploring the study and replaying observed traffic.
 
-## Key findings
-
-- The average congestion profile peaked at 17:55. The highest three consecutive samples fell in the 17:45–18:00 window.
-- Trương Định (d430 A→B) ranked among the three most congested directions on 23 of 24 days.
-- The weekend difference in the congestion index (CI) was −0.03675. Its 95% bootstrap interval was −0.05827 to −0.01461.
-- Requiring complete sessions retained just 60 of 288 direction-days and substantially changed the speed estimates.
-- The rainfall association remained uncertain after balancing direction and time of day.
-
-## Dataset
-
-The research period covers 19 November through 13 December 2026, excluding 23 November, when no session was recorded.
-The collector monitored 13 directions. A geographic scope review retained 12 for the study.
-The [scope figure](reports/phase1b/study_scope.png) shows the selection.
-
-Each key identifies a direction, date and scheduled time. Of 10,656 keys, 10,221 have valid CI and 10,017 have valid speed.
-We retained missing measurements and applied a separate quality mask to each metric.
-See the [90-field analytical dictionary](docs/data_dictionary.md), [source dictionary](analysis/phase1/dictionary.tsv) and [scope definition](analysis/study_scope.json).
+As project lead, **Huỳnh Chí Kiên** built the collection infrastructure and analytical pipeline,
+led the statistical analysis and integrated the evaluation controls and dashboard synchronization.
+[Team responsibilities](#contributors) distinguish these contributions from model and dashboard development.
 
 ## System architecture
 
-![Research from collection to post-test Full24 analysis, with a separate operational dashboard flow](docs/assets/system_architecture.svg)
+![Collection, chronological evaluation, full-period analysis and separate replay](docs/assets/system_architecture.svg)
 
-[Diagram source](docs/assets/system_architecture.mmd)
+GitHub Actions ran the collector with a Cloudflare Worker as an additional scheduling guard.
+A persistent ledger tracked provider attempts and checkpoints supported recovery.
+The historical capture window has closed. Reuse requires deliberate reconfiguration.
 
-We froze the model and completed the final evaluation before analyzing the full research period.
-Additional operational sessions enter a separate dashboard view and never change the research sample or model scores.
+## From measurements to a study sample
 
-## Interactive dashboard
-
-This branch includes the [static training dashboard](dashboard/) and the [dynamic replay prototype](dynamic/).
-The prototype supports synthetic fixtures and separately authorized operational sessions.
-Dashboard displays do not establish real-time model inference.
-
-The research export passed the Python session validator. End-to-end interface acceptance is pending.
-Observed replay uses historical data. Synthetic demonstrations and observed sessions carry separate labels.
-See the [integration guide](docs/architecture.md#dashboard-integration) for access requirements and limitations.
-
-## Machine learning
-
-The target is CI at time *t* + 15 minutes. Training used 14 days, validation used six and testing used four.
-We used expanding-window cross-validation on training days and selected `RF_selected` on validation.
-We then refit the selected configuration on 20 days and evaluated it once on 1,570 valid test targets.
-
-| Fixed-latency simulation | Test MAE | Test RMSE | MAE reduction vs. B3 |
-|---|---:|---:|---:|
-| Primary · 5 minutes | 0.057788 | 0.076420 | 3.89% |
-| Sensitivity · 10 minutes | 0.059645 | 0.078622 | 2.87% |
-
-Errors are in CI units. B3 blends the latest available observation with a historical mean.
-The [modeling source](modeling/)
-is pinned to the reviewed revision. The simulation does not establish real-time deployment performance.
-
-## Repository structure
-
-| Location | Responsibility |
+| Dimension | Coverage |
 |---|---|
-| [src/](src/) and [main.py](main.py) | Collection, map matching and transformation |
-| [config/](config/) and [scripts/](scripts/) | Policies, example settings and operational helpers |
-| [Worker](cloudflare_worker/) and [Actions](.github/workflows/) | Scheduling and capture controls |
-| [analysis/](analysis/) | Integration, quality checks, statistical analysis, evaluation controls and export |
-| [modeling/](modeling/) | Chronological experiments and model definitions |
-| [dashboard/](dashboard/) | Static training dashboard and offline HTML builder |
-| [dynamic/](dynamic/) | Replay UI, contract checks and local provider |
-| [tests/](tests/) | Collector and infrastructure checks |
-| [reports/phase1b/](reports/phase1b/) | Geographic scope evidence |
-| [docs/](docs/) | Guides, research methods and project records |
+| Study period | 19 November–13 December 2026, with no session on 23 November |
+| Schedule | 16:00–19:00 ICT, every five minutes, 37 slots per day |
+| Geography | 13 monitored directions, 12 retained across eight roads |
+| Grid | 10,656 scheduled observations, 83 source fields and seven quality flags |
+| Eligible measurements | 10,221 congestion index (CI) values and 10,017 speed values |
+
+Higher CI means slower traffic relative to reference speed.
+The [geographic selection](analysis/scope.py) used a minimum spanning tree over road geometries.
+We kept scheduled keys when readings were missing, including the missed opening slot on 26 November.
+
+## What the profiles show
+
+![Mean congestion by time of day across the study](docs/assets/profile.svg)
+
+- The highest three-sample window began at 17:45 and ended just before 18:00.
+- Trương Định (d430 A→B) ranked among the three most congested directions on 23 of 24 days.
+- Giving each date equal weight yielded a weekend difference of −0.03675 CI.
+  The 95% interval from 10,000 stratified day bootstrap draws was −0.05827 to −0.01461.
+- The rain contrast shrank after balancing direction and time. The data cannot establish a causal effect.
+- Requiring complete sessions retained only 60 of 288 direction-days. Two directions supplied 65% of that sample.
+
+## Forecasting benchmark
+
+The team used 14 training days, six validation days and four test days in order.
+We completed model selection and final scoring before exploring the full 24 days.
+Of 9,420 valid forecasting targets across the study, 1,570 belonged to the test period.
+
+| Held-out forecast | MAE | RMSE |
+|---|---:|---:|
+| Historical mean | 0.064511 | 0.085211 |
+| Hybrid baseline (B3) | 0.060125 | 0.079357 |
+| Random forest | **0.057788** | **0.076420** |
+
+The model used 32 features before encoding and covered every valid test label.
+Moving the information cutoff from five to ten minutes before the forecast origin raised MAE to 0.059645.
+[Benchmark details](docs/results.md) explain coverage, fallback and error units.
+
+## Dashboard preview
+
+![Replay controls and data boundaries, schematic without observation data](docs/assets/replay.svg)
+
+This schematic shows the controls without embedding private measurements.
+The [static report](dashboard/) covers the research sample.
+[Interactive replay](dynamic/) can add six separate operational dates for 30 available days.
+The [local sync adapter](operational_sync/) verifies each session before switching builds.
+Operational dates never enter the research statistics or forecast evaluation.
+
+## Source guide
+
+| Start here | What to inspect |
+|---|---|
+| [Collector](src/) · [Worker](cloudflare_worker/) · [Scripts](scripts/) | Matching, budgets and scheduling |
+| [Analysis map](analysis/) | Integration, quality flags, exploration and statistical checks |
+| [Modeling](modeling/) · [Evaluation](analysis/final_evaluation/) | Features, baselines and frozen evaluation |
+| [Documentation](docs/) | Configuration, contracts and limitations |
 
 ## Quick start
 
-See [module setup and import checks](docs/reproducibility.md#module-quick-start) for this integration snapshot.
-A public checkout supports source inspection without API access.
-From the repository root, list the study definitions and entry points with Git.
+With Python 3.11 and Git, run the public source checks from the repository root.
 
-```powershell
-git ls-files analysis/study_scope.json analysis/phase1/dictionary.tsv analysis/phase5a analysis/phase5b analysis/phase5c
-```
+    python scripts/check_public.py
 
-For a local CLI check, follow the [Windows setup guide](docs/reproducibility.md) using 64-bit Python 3.11.
-Once the collector environment is installed, the following command displays help without starting capture.
-
-```powershell
-.\.venv\Scripts\python.exe -B main.py --help
-```
-
-The public repository excludes raw responses, research snapshots, fitted models and private dashboard packages.
-Reproducing the reported numbers requires authorized access to the frozen inputs.
-
-## Documentation
-
-- [Documentation index](docs/README.md) and [system architecture](docs/architecture.md)
-- [Dataset, statistics and forecast protocol](docs/methodology.md)
-- [Installation and reproducibility](docs/reproducibility.md) and [collector operations](docs/collector.md)
+For isolated Windows environments and the private inputs needed to reproduce a build, see the [setup guide](docs/reproducibility.md).
+Raw observations, credentials, fitted models and dashboards containing measurements stay outside Git.
 
 ## Limitations
 
-The sample covers four weekends, selected road directions and a three-hour daily window.
-Repeated measurements share spatial and temporal structure. Missingness can change the composition of a comparison.
-The findings describe this sample and cannot establish causal effects or represent all roads in Ho Chi Minh City.
+These findings describe selected directions during one short afternoon study.
+Consecutive days may be dependent. Four test dates provide limited evidence about performance in other seasons or districts.
 
 ## Contributors
 
-| Contributor | Focus |
+This project began as a DS111 team study.
+
+| Contributor | Responsibilities |
 |---|---|
-| Huỳnh Chí Kiên | Data engineering, research pipeline, statistics, evaluation controls and data export |
-| Nguyễn Gia Hiển | Forecast design, feature engineering, model experiments and evaluation |
-| Nguyễn Hữu Bảo Lộc | Dashboard, report and presentation |
+| Huỳnh Chí Kiên | Project leadership, orchestration, ETL, spatial scope, exploratory and statistical analysis, evaluation protocol, final scoring, sync and integration |
+| Nguyễn Gia Hiển | Forecast design, feature engineering, baseline and model implementation, experiments and comparison |
+| Nguyễn Hữu Bảo Lộc | Static and dynamic dashboards, interactive visualization, report and presentation |
 
 ## Data sources and attribution
+
 
 [TomTom](https://developer.tomtom.com/) supplied traffic flow information.
 Road data are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

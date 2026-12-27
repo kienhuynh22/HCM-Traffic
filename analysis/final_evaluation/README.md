@@ -1,5 +1,7 @@
 # Final RF preparation
 
+> Final evaluation is closed. These procedures document the historical controlled run. Preserve the existing registry and consult [results](../../docs/results.md).
+
 Use the isolated pinned modeling environment with Python 3.13.5 and the five verified modules under the modeling commit specified in validation_runner.policy. Run from repository root with OMP_NUM_THREADS, MKL_NUM_THREADS, OPENBLAS_NUM_THREADS and LOKY_MAX_CPU_COUNT set to 1 before imports.
 
 ```sh

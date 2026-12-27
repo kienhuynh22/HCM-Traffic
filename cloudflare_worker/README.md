@@ -1,6 +1,8 @@
 # Cloudflare Worker Scheduler Guard for HCM-Traffic
 
-Independent cron monitor deployed on Cloudflare Workers to guarantee that the `afternoon_37slots` capture session launches early enough for the 16:00 Vietnam milestone every day (triggering at **15:35** and **15:45** Vietnam time / `08:35` & `08:45` UTC), while preventing any duplicate runs.
+> Historical setup only. Actions capture is disabled and the Worker has no production schedules. Deploying local configuration could restore triggers. Do not deploy or dispatch to review the project.
+
+Independent cron monitor deployed on Cloudflare Workers to help ensure that the `afternoon_37slots` capture session launches early enough for the 16:00 Vietnam milestone every day (triggering at **15:35** and **15:45** Vietnam time / `08:35` & `08:45` UTC), while preventing any duplicate runs.
 
 ---
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="254" viewBox="0 0 1000 254" role="img">
+<title>Mean congestion index  /  Pooled valid readings by time (ICT)</title>
+<rect width="1000" height="254" rx="16" fill="#0d263e"/>
+<g font-family="Arial,sans-serif" font-size="21" fill="#effaff">
+<text x="34" y="44" font-weight="bold">Mean congestion index  /  Pooled valid readings by time (ICT)</text>
+<text x="34" y="95">16:00–16:55</text><rect x="212" y="73" width="514.304" height="28" rx="5" fill="#87bdda"/><text x="744.304" y="95">0.32144</text>
+<text x="34" y="151">17:00–17:55</text><rect x="212" y="129" width="608.48" height="28" rx="5" fill="#7ce6cf"/><text x="838.48" y="151">0.38030</text>
+<text x="34" y="207">18:00–19:00</text><rect x="212" y="185" width="587.088" height="28" rx="5" fill="#87bdda"/><text x="817.088" y="207">0.36693</text>
+</g></svg>

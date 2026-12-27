@@ -1,6 +1,6 @@
 # Private dashboard sync after capture
 
-Run this local adapter from the integration worktree. It reads completed GitHub Actions runs, authenticates the artifact, validates observed replay and builds a new self-contained HTML snapshot. It never starts collection, forecasts traffic or updates the research dataset.
+Collection has ended. The last verified local build includes six extra sessions and 30 dates in total. These instructions describe historical recovery from the integration worktree. It reads completed GitHub Actions runs, authenticates the artifact, validates observed replay and builds a new self-contained HTML snapshot. It never starts collection, forecasts traffic or updates the research dataset.
 
 ## Prerequisites
 

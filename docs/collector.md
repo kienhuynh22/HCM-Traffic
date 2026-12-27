@@ -4,9 +4,9 @@ These Windows instructions describe the collector CLI on a separately configured
 
 ## Safety boundary
 
-For the December operational window, follow the [pinned master runbook](https://github.com/kienhuynh22/HCM-Traffic/blob/d29b9fa452dd98a71284e89616640f97bc456578/docs/OPERATIONAL_CAPTURE.md). The research branch predates its scheduling guards. Never dispatch this branch or rerun historical jobs. The window is 20–24 December 2026 ICT. After the final job the maintainer must disable the workflow. Do not start a second collector, reset the ledger, or change quota limits.
+Collection is paused. The December 2026 window has closed. Actions is disabled and the Worker schedules were removed. The [historical configuration](OPERATIONAL_CAPTURE.md) describes the archived run. Never rerun those jobs. Any future collection needs a newly approved window, provider budgets, reference version and persistent ledger review.
 
-The [Worker guide](../cloudflare_worker/README.md) documents its permissions and setup. Its historical schedule and deployment examples do not establish current activation. The pinned master runbook governs the December window. No Worker setup is needed to review the study. Access secrets only through the approved secret store. Do not paste keys into files, command history or logs.
+The [Worker guide](../cloudflare_worker/README.md) documents its permissions and setup. Its historical schedule and deployment examples do not establish current activation.  No Worker setup is needed to review the study. Access secrets only through the approved secret store. Do not paste keys into files, command history or logs.
 
 ## Methodology
 

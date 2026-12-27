@@ -47,7 +47,7 @@ Early analysis scripts import siblings such as `scope` and `phase2a`. Later modu
 .\.venv-analysis\Scripts\python.exe -B -c "import sys; sys.path.insert(0, 'analysis'); import main12, phase2a.quality, analysis.phase5a.tables, analysis.phase5b.analysis, analysis.phase5c.export"
 ```
 
-The [static builder](../dashboard/) needs approved private training packages. For an offline demonstration, use only the dedicated synthetic fixture ZIP from the team. Pass its path to `dynamic/tao_demo.py --fixtures` and then to `dynamic/kiem_thu_dynamic.py --fixtures` using the dashboard interpreter. The latter starts a loopback test provider. The [prototype](../dynamic/) in this snapshot excludes the pending Full24 loader.
+The [static builder](../dashboard/) for the earlier training view needs approved private training packages. For an offline demonstration, use only the dedicated synthetic fixture ZIP from the team. Pass its path to `dynamic/tao_demo.py --fixtures` and then to `dynamic/kiem_thu_dynamic.py --fixtures` using the dashboard interpreter. The latter starts a loopback test provider. The [replay builder](../dynamic/) also accepts approved Full24 and operational packages. See the [static Full24 recipe](../dashboard/) for the separate report.
 
 The collector, analysis, modeling and dashboard environments have different pins. Do not install them into one interpreter. The research entry points expect a source checkout. The collector wheel alone does not include the research modules.
 
