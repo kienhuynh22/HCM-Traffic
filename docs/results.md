@@ -2,7 +2,7 @@
 
 ## Which comparisons survive a change of sample?
 
-The pooled mean CI was 0.3565. Speed averaged 18.17 km/h on its own valid rows. The [profile](assets/profile.svg) pools valid observations within three clock periods. The average five-minute profile peaked at 17:55, but just 43.85% of bootstrap draws peaked there. The broader 17:45–18:00 window better conveys the timing uncertainty.
+The pooled mean CI was 0.3565. Speed averaged 18.17 km/h on its own valid rows. The [profile](assets/profile-light.png) pools valid observations within three clock periods. The average five-minute profile peaked at 17:55, but just 43.85% of bootstrap draws peaked there. The broader 17:45–18:00 window better conveys the timing uncertainty.
 
 The day-balanced weekend contrast was −9.96% relative to weekdays. The corresponding speed difference was +1.13 km/h (95% day bootstrap interval +0.21 to +2.04). That speed advantage nearly disappeared on the small subset of complete sessions. Filtering changes which roads contribute.
 
