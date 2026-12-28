@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import duckdb
 
@@ -46,6 +47,32 @@ class OfflineAnalytics(unittest.TestCase):
         self.db.execute(traffic.sql("model"))
         with self.assertRaisesRegex(traffic.Failure, "snapshot.dates.*actual=0"):
             traffic.validate(self.db, {})
+
+    def test_required_metrics_reject_null_and_nonfinite_values(self):
+        for value in (None, float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value):
+                with self.assertRaises(traffic.Failure):
+                    traffic.check("scalar", value, value, 1e-12)
+                with self.assertRaises(traffic.Failure):
+                    traffic.number(value)
+                # An invalid later value must fail before max() can hide it.
+                with patch.object(traffic, "rows", return_value=[{"x": 0}, {"x": value}]):
+                    with self.assertRaisesRegex(traffic.Failure, "invalid_cells"):
+                        traffic.reconcile(self.db, {})
+
+    def test_exact_key_coverage(self):
+        for keys in ([], ["a"], ["a", "a"], ["a", "b", "c"], ["a", "c"]):
+            with self.subTest(keys=keys), self.assertRaises(traffic.Failure):
+                traffic.keys("coverage", keys, {"a", "b"})
+
+    def test_unrelated_database_rejected(self):
+        with self.assertRaisesRegex(traffic.Failure, "storage.owner"):
+            traffic.owned(self.db)
+        self.db.execute(traffic.sql("model"))
+        self.db.execute(f"COMMENT ON TABLE stg_traffic_observations IS '{traffic.MARKER}'")
+        self.db.execute("CREATE TABLE unrelated (id INTEGER)")
+        with self.assertRaisesRegex(traffic.Failure, "storage.relations"):
+            traffic.owned(self.db)
 
     def test_missing_inputs_and_bad_manifest(self):
         with tempfile.TemporaryDirectory() as folder:
