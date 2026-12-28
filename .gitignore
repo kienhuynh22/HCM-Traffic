@@ -7,6 +7,9 @@
 *.osm
 *.sqlite*
 *.db
+*.duckdb
+*.duckdb.wal
+*.duckdb.tmp/
 .env
 .env.*
 *.env

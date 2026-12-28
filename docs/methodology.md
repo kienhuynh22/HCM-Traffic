@@ -1,5 +1,13 @@
 # Research methods
 
+## Study background
+
+HCM-Traffic began as a DS111 team study. Huỳnh Chí Kiên led the project and coordinated data collection,
+ETL, geospatial processing, exploratory and statistical analysis, the evaluation protocol, final scoring,
+integration and dashboard synchronization. Nguyễn Gia Hiển designed the forecast task, engineered features,
+implemented baselines and models, and ran comparative experiments. Nguyễn Hữu Bảo Lộc built the static and
+dynamic dashboards and interactive visualizations, and prepared the report and presentation.
+
 ## Sample and measurement
 
 The source snapshot `20261213_v1` contains 13 monitored directions. The [scope procedure](../analysis/scope.py) used minimum geometry distances and a minimum spanning tree to select a connected urban cluster. The review followed a completeness audit, so selection bias is possible. [The retained scope](../analysis/study_scope.json) excludes the peripheral Lê Quý Đôn direction. Use only `20261213_main12_v1` for the study.
