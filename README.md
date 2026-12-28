@@ -1,34 +1,50 @@
-# HCM Traffic | Urban congestion analytics and forecasting
+# HCM Traffic · Evening congestion in Ho Chi Minh City
 
-When should a commuter expect the slowest stretch of the afternoon in Ho Chi Minh City?
-We studied eight roads over 24 afternoons and tested how well a model could predict congestion 15 minutes ahead.
+We tracked eight roads over 24 afternoons to find when congestion peaked and how well we could forecast it 15 minutes ahead.
 
-**17:55** was the peak of the average profile. Weekend congestion averaged **9.96% lower** than on weekdays.
-A random forest cut mean absolute error by **3.89%** against a hybrid baseline on four held-out days.
+**17:55** was the peak of the average congestion profile. Weekends averaged **9.96% less congestion** than weekdays.
+On four unseen dates, a random forest reduced mean absolute error by **3.89%** compared with a hybrid baseline.
 
-**Status** · Research complete. Automated collection is paused. Historical replay runs locally with authorized data.
-There is no live inference service.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/replay-dark.png">
+  <img src="docs/assets/replay-light.png" width="840" alt="Dashboard illustration with a replay timeline and test errors for four forecasting methods.">
+</picture>
 
-[Findings](docs/results.md) · [Architecture](docs/architecture.md) · [Methods](docs/methodology.md) · [Field dictionary](docs/data_dictionary.md) · [Reproduction guide](docs/reproducibility.md)
+*Illustration of the [offline dashboard](dynamic/) using published benchmark results. Replay controls do not change the scores.*
 
-## What the team built
+Project lead **Huỳnh Chí Kiên** built the collection and analysis pipelines, led the statistical work
+and integrated evaluation controls and dashboard synchronization. [Meet the team](#contributors).
 
-- A budgeted collector that matches TomTom traffic observations to directed road geometry and joins weather data.
-- A quality pipeline that makes missing readings visible and keeps measurement eligibility separate by metric.
-- A chronological forecasting benchmark, with a recorded selection decision and a single final test.
-- Two offline interfaces for exploring the study and replaying observed traffic.
+[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Methods](docs/methodology.md) · [Field dictionary](docs/data_dictionary.md) · [Quick start](#quick-start)
 
-As project lead, **Huỳnh Chí Kiên** built the collection infrastructure and analytical pipeline,
-led the statistical analysis and integrated the evaluation controls and dashboard synchronization.
-[Team responsibilities](#contributors) distinguish these contributions from model and dashboard development.
+## Evening congestion patterns
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/profile-dark.png">
+  <img src="docs/assets/profile-light.png" width="840" alt="Pooled CI rose from 0.32144 to 0.38030 and eased to 0.36693. The day-balanced weekend difference was −0.03675 CI.">
+</picture>
+
+The busiest 15-minute window ran from 17:45 to just before 18:00 ICT. Only 43.85% of bootstrap draws
+placed the peak at exactly 17:55. The window is a better guide than a single minute.
+
+The left panel pools valid measurements. The right gives each date equal weight and shows the
+absolute difference in congestion index (CI) with a 95% interval from 10,000 stratified day bootstrap draws.
+Higher CI means slower traffic relative to reference speed.
+
+- **Location mattered.** The Trương Định direction labeled d430 A→B ranked in the top three for congestion on 23 of 24 days.
+- **Filtering changed the sample.** Only 60 of 288 direction-days had complete sessions. Two directions accounted for 65% of those.
+- **The rain contrast narrowed** after balancing direction and time. These observations cannot establish causality.
 
 ## System architecture
 
-![Collection, chronological evaluation, full-period analysis and separate replay](docs/assets/system_architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/system-dark.png">
+  <img src="docs/assets/system-light.png" width="840" alt="From traffic and weather APIs to a time-ordered benchmark, followed by full-period analysis and isolated replay.">
+</picture>
 
-GitHub Actions ran the collector with a Cloudflare Worker as an additional scheduling guard.
-A persistent ledger tracked provider attempts and checkpoints supported recovery.
-The historical capture window has closed. Reuse requires deliberate reconfiguration.
+Automated collection is disabled. The [static report](dashboard/) covers the study period.
+The [sync adapter](operational_sync/) verified six additional dates for historical replay only.
+The interactive view covers 30 days without changing the research sample or running live predictions.
 
 ## From measurements to a study sample
 
@@ -40,20 +56,8 @@ The historical capture window has closed. Reuse requires deliberate reconfigurat
 | Grid | 10,656 scheduled observations, 83 source fields and seven quality flags |
 | Eligible measurements | 10,221 congestion index (CI) values and 10,017 speed values |
 
-Higher CI means slower traffic relative to reference speed.
 The [geographic selection](analysis/scope.py) used a minimum spanning tree over road geometries.
 We kept scheduled keys when readings were missing, including the missed opening slot on 26 November.
-
-## What the profiles show
-
-![Mean congestion by time of day across the study](docs/assets/profile.svg)
-
-- The highest three-sample window began at 17:45 and ended just before 18:00.
-- Trương Định (d430 A→B) ranked among the three most congested directions on 23 of 24 days.
-- Giving each date equal weight yielded a weekend difference of −0.03675 CI.
-  The 95% interval from 10,000 stratified day bootstrap draws was −0.05827 to −0.01461.
-- The rain contrast shrank after balancing direction and time. The data cannot establish a causal effect.
-- Requiring complete sessions retained only 60 of 288 direction-days. Two directions supplied 65% of that sample.
 
 ## Forecasting benchmark
 
@@ -70,16 +74,6 @@ Of 9,420 valid forecasting targets across the study, 1,570 belonged to the test 
 The model used 32 features before encoding and covered every valid test label.
 Moving the information cutoff from five to ten minutes before the forecast origin raised MAE to 0.059645.
 [Benchmark details](docs/results.md) explain coverage, fallback and error units.
-
-## Dashboard preview
-
-![Replay controls and data boundaries, schematic without observation data](docs/assets/replay.svg)
-
-This schematic shows the controls without embedding private measurements.
-The [static report](dashboard/) covers the research sample.
-[Interactive replay](dynamic/) can add six separate operational dates for 30 available days.
-The [local sync adapter](operational_sync/) verifies each session before switching builds.
-Operational dates never enter the research statistics or forecast evaluation.
 
 ## Source guide
 
@@ -115,7 +109,6 @@ This project began as a DS111 team study.
 | Nguyễn Hữu Bảo Lộc | Static and dynamic dashboards, interactive visualization, report and presentation |
 
 ## Data sources and attribution
-
 
 [TomTom](https://developer.tomtom.com/) supplied traffic flow information.
 Road data are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

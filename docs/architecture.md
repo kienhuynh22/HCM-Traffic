@@ -35,4 +35,7 @@ Reference rows use direction, time slot and day type. Each metric has its own va
 
 The [replay builder](../dynamic/tao_demo.py) loads research and operational packages through separate contracts. The [local adapter](operational_sync.md) verifies the encrypted artifact and builds a new generation before switching CURRENT. A failed check leaves the prior generation available. The last verified replay covered 24 research days and six additional dates (14, 15 and 21–24 December). Synthetic demonstrations stay separate.
 
-![Chronological study and private replay](assets/system_architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/system-dark.png">
+  <img src="assets/system-light.png" width="840" alt="From traffic and weather APIs to a time-ordered benchmark, followed by full-period analysis and isolated replay.">
+</picture>
