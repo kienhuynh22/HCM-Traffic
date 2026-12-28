@@ -12,10 +12,11 @@ On four unseen dates, a random forest reduced mean absolute error by **3.89%** c
 
 *Illustration of the [offline dashboard](dynamic/) using published benchmark results. Replay controls do not change the scores.*
 
-Project lead **Huỳnh Chí Kiên** built the collection and analysis pipelines, led the statistical work
-and integrated evaluation controls and dashboard synchronization. [Meet the team](#contributors).
+**Huỳnh Chí Kiên** led the original [DS111 team study](docs/methodology.md#study-background) and maintains this portfolio edition.
+He orchestrated data collection and ETL, defined the geographic scope, led the statistical analysis
+and integrated evaluation controls and dashboard synchronization. He added offline SQL analytics and data quality validation.
 
-[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Methods](docs/methodology.md) · [Field dictionary](docs/data_dictionary.md) · [Quick start](#quick-start)
+[Results](docs/results.md) · [Architecture](docs/architecture.md) · [Methods](docs/methodology.md) · [SQL analytics](analytics/) · [Field dictionary](docs/data_dictionary.md) · [Quick start](#quick-start)
 
 ## Evening congestion patterns
 
@@ -42,7 +43,8 @@ Higher CI means slower traffic relative to reference speed.
   <img src="docs/assets/system-light.png" width="840" alt="From traffic and weather APIs to a time-ordered benchmark, followed by full-period analysis and isolated replay.">
 </picture>
 
-Automated collection is disabled. The [static report](dashboard/) covers the study period.
+Research is complete, automated collection is disabled and the forecast benchmark is frozen.
+The [static report](dashboard/) covers the study period. Offline replay requires authorized local inputs.
 The [sync adapter](operational_sync/) verified six additional dates for historical replay only.
 The interactive view covers 30 days without changing the research sample or running live predictions.
 
@@ -58,6 +60,13 @@ The interactive view covers 30 days without changing the research sample or runn
 
 The [geographic selection](analysis/scope.py) used a minimum spanning tree over road geometries.
 We kept scheduled keys when readings were missing, including the missed opening slot on 26 November.
+
+## Offline SQL analytics
+
+The [DuckDB model](analytics/) keeps one fact per scheduled date, time and direction.
+Eight SQL queries measure coverage, locate peak windows and show how filtering changes the sample.
+The validator checks keys, joins and quality flags, then compares SQL results with frozen Python outputs.
+Public tests run on empty tables. Building the database and reconciling results require the private Full24 export.
 
 ## Forecasting benchmark
 
@@ -81,6 +90,7 @@ Moving the information cutoff from five to ten minutes before the forecast origi
 |---|---|
 | [Collector](src/) · [Worker](cloudflare_worker/) · [Scripts](scripts/) | Matching, budgets and scheduling |
 | [Analysis map](analysis/) | Integration, quality flags, exploration and statistical checks |
+| [DuckDB analytics](analytics/) | Fact and dimension views, SQL queries and offline validation |
 | [Modeling](modeling/) · [Evaluation](analysis/final_evaluation/) | Features, baselines and frozen evaluation |
 | [Documentation](docs/) | Configuration, contracts and limitations |
 
@@ -97,16 +107,6 @@ Raw observations, credentials, fitted models and dashboards containing measureme
 
 These findings describe selected directions during one short afternoon study.
 Consecutive days may be dependent. Four test dates provide limited evidence about performance in other seasons or districts.
-
-## Contributors
-
-This project began as a DS111 team study.
-
-| Contributor | Responsibilities |
-|---|---|
-| Huỳnh Chí Kiên | Project leadership, orchestration, ETL, spatial scope, exploratory and statistical analysis, evaluation protocol, final scoring, sync and integration |
-| Nguyễn Gia Hiển | Forecast design, feature engineering, baseline and model implementation, experiments and comparison |
-| Nguyễn Hữu Bảo Lộc | Static and dynamic dashboards, interactive visualization, report and presentation |
 
 ## Data sources and attribution
 
